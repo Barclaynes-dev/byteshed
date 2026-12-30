@@ -868,19 +868,19 @@
 
     .fs-controls {
       position: fixed;
-      top: 18px;
-      right: 18px;
+      bottom: 16%;
+      left: 8px;
+      right: 8px;
       display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
       gap: 8px;
-      opacity: 0.25;
-      transition: opacity 0.2s ease;
+      transition: opacity 0.25s ease;
       z-index: 101;
     }
 
-    .fullscreen-overlay:hover .fs-controls,
-    .fs-controls:hover {
-      opacity: 1;
-    }
+    .fullscreen-overlay.idle { cursor: none; }
+    .fullscreen-overlay.idle .fs-controls { opacity: 0; pointer-events: none; }
 
     /* Toast Notification */
     .toast {
@@ -1031,7 +1031,7 @@
         </button>
         <button id="fullscreenBtn" class="btn btn-primary btn-sm" title="Full screen display for TV or phone">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
-          TV Display
+          Watch
         </button>
       </div>
     </header>
@@ -1383,7 +1383,10 @@
     <canvas id="fsCanvas"></canvas>
     <div class="fs-controls">
       <button id="fsPlayBtn" class="btn btn-secondary btn-sm">Play / Pause</button>
-      <button id="fsExitBtn" class="btn btn-primary btn-sm">Exit Display</button>
+      <button id="fsStyleBtn" class="btn btn-secondary btn-sm">Style</button>
+      <button id="fsRestartBtn" class="btn btn-secondary btn-sm">Restart</button>
+      <button id="fsOrientBtn" class="btn btn-secondary btn-sm">View: Auto</button>
+      <button id="fsExitBtn" class="btn btn-primary btn-sm">Exit</button>
     </div>
   </div>
 
@@ -2504,10 +2507,6 @@
         document.querySelectorAll('[data-ratio]').forEach(node => {
           node.classList.toggle('active', node.dataset.ratio === newRatio);
         });
-        if (fullscreenOverlay.classList.contains('active')) {
-          fsCanvas.width = rInfo.w1080;
-          fsCanvas.height = rInfo.h1080;
-        }
       }
 
       function syncTextareaFromState() {
@@ -2679,9 +2678,11 @@
             }
             updateTransportUI();
           }
-          renderFrame(pCtx, previewCanvas.width, previewCanvas.height, state.currentTime, state.ratio);
+          // While watching, draw only the full-screen canvas (smoother on phones)
           if (fullscreenOverlay.classList.contains('active')) {
-            renderFrame(fsCtx, fsCanvas.width, fsCanvas.height, state.currentTime, state.ratio);
+            renderFrame(fsCtx, fsCanvas.width, fsCanvas.height, state.currentTime, watchRatio);
+          } else {
+            renderFrame(pCtx, previewCanvas.width, previewCanvas.height, state.currentTime, state.ratio);
           }
         }
         requestAnimationFrame(tick);
@@ -3630,30 +3631,141 @@
       previewCanvas.addEventListener('click', togglePlay);
       scrubber.addEventListener('input', (e) => seekTo(parseFloat(e.target.value)));
 
-      // Fullscreen TV / Phone Display
-      fullscreenBtn.addEventListener('click', () => {
-        const rInfo = RATIO_MAP[state.ratio];
-        fsCanvas.width = rInfo.w1080;
-        fsCanvas.height = rInfo.h1080;
+      // ---------- Watch mode: full screen, follows the device by default ----------
+      const VIEWS = ['Auto', 'Portrait', 'Landscape'];
+      let watchView = 0;
+      let watchRatio = '9:16';
+      let watchLock = null;
+      let idleTimer = null;
+      const fsOrientBtn = el('fsOrientBtn');
+      const isWatching = () => fullscreenOverlay.classList.contains('active');
+
+      function sizeWatchCanvas() {
+        const vw = window.innerWidth || 1080;
+        const vh = window.innerHeight || 1920;
+        const view = VIEWS[watchView];
+        const landscape = view === 'Auto' ? vw > vh : view === 'Landscape';
+        // Fill the screen exactly; if the screen is turned the other way, keep a standard shape with bars
+        let aspect = vw / vh;
+        if (landscape !== vw > vh) aspect = landscape ? 16 / 9 : 9 / 16;
+        watchRatio = landscape ? '16:9' : '9:16';
+        const long = Math.min(1920, Math.round(Math.max(vw, vh) * (window.devicePixelRatio || 1)));
+        const short = Math.round(long * Math.min(aspect, 1 / aspect));
+        fsCanvas.width = aspect >= 1 ? long : short;
+        fsCanvas.height = aspect >= 1 ? short : long;
+        state.scrollInitialized = false;
+        if (isWatching()) placeWatchControls();
+      }
+
+      async function turnScreen() {
+        try {
+          if (VIEWS[watchView] === 'Auto') screen.orientation.unlock();
+          else await screen.orientation.lock(VIEWS[watchView].toLowerCase());
+        } catch {} // laptops can't rotate; the picture is letterboxed instead
+        sizeWatchCanvas();
+      }
+
+      // Where the picture actually sits on screen (it may have bars around it)
+      function watchPicture() {
+        const box = fsCanvas.getBoundingClientRect();
+        const scale = Math.min(box.width / fsCanvas.width, box.height / fsCanvas.height);
+        const w = fsCanvas.width * scale, h = fsCanvas.height * scale;
+        return { x: box.left + (box.width - w) / 2, y: box.top + (box.height - h) / 2, w, h };
+      }
+
+      function progressBarAt() { // as a fraction of the picture height
+        if (watchRatio !== '16:9') return 0.865;
+        return state.tvSplit && state.lyricStyle !== 'cover' ? 0.905 : 0.805;
+      }
+
+      // Buttons sit just above the progress bar, never over the title
+      function placeWatchControls() {
+        const pic = watchPicture();
+        const barY = pic.y + pic.h * progressBarAt();
+        fullscreenOverlay.querySelector('.fs-controls').style.bottom = `${window.innerHeight - barY + 22}px`;
+        // Portrait already has a round play button on screen
+        fsPlayBtn.style.display = watchRatio === '9:16' && state.showControls ? 'none' : '';
+      }
+
+      // Tapping the drawn play button or progress bar works
+      function tapPicture(e) {
+        const pic = watchPicture();
+        const x = (e.clientX - pic.x) / pic.w;
+        const y = (e.clientY - pic.y) / pic.h;
+        if (state.showControls) {
+          const portrait = watchRatio === '9:16';
+          if (portrait && Math.hypot((x - 0.5) * pic.w, (y - 0.922) * pic.h) <= pic.w * 0.09) {
+            togglePlay();
+          } else {
+            const edge = portrait ? 0.075 : (state.tvSplit && state.lyricStyle !== 'cover' ? 0.055 : 0.11);
+            if (Math.abs(y - progressBarAt()) * pic.h <= 18 && x > edge - 0.02 && x < 1 - edge + 0.02) {
+              seekTo(Math.max(0, Math.min(1, (x - edge) / (1 - edge * 2))) * state.duration);
+              state.scrollInitialized = false;
+            }
+          }
+        }
+        showWatchControls();
+      }
+
+      function showWatchControls() {
+        placeWatchControls();
+        fullscreenOverlay.classList.remove('idle');
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => fullscreenOverlay.classList.add('idle'), 3000);
+      }
+
+      async function lockAwake() {
+        try { watchLock = await navigator.wakeLock?.request('screen'); } catch {}
+      }
+
+      async function openWatch() {
+        if (state.isExporting || isWatching()) return;
         fullscreenOverlay.classList.add('active');
-        if (fullscreenOverlay.requestFullscreen) {
-          fullscreenOverlay.requestFullscreen().catch(() => {});
-        }
+        labelStyleBtn();
+        sizeWatchCanvas();
+        showWatchControls();
+        try { await fullscreenOverlay.requestFullscreen?.(); } catch {}
+        await turnScreen();
+        lockAwake();
+      }
+
+      function closeWatch() {
+        if (!isWatching()) return;
+        fullscreenOverlay.classList.remove('active', 'idle');
+        clearTimeout(idleTimer);
+        try { screen.orientation.unlock(); } catch {}
+        try { watchLock?.release(); } catch {}
+        watchLock = null;
+        state.scrollInitialized = false;
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      }
+
+      // Same choices as "Lyric Style" in the Track tab
+      const styleSelect = el('styleSelect');
+      const fsStyleBtn = el('fsStyleBtn');
+      const labelStyleBtn = () => { fsStyleBtn.textContent = `Style: ${styleSelect.options[styleSelect.selectedIndex].text}`; };
+      fsStyleBtn.addEventListener('click', () => {
+        styleSelect.selectedIndex = (styleSelect.selectedIndex + 1) % styleSelect.options.length;
+        styleSelect.dispatchEvent(new Event('change'));
+        labelStyleBtn();
+        showWatchControls();
       });
 
-      fsPlayBtn.addEventListener('click', togglePlay);
-      fsExitBtn.addEventListener('click', () => {
-        fullscreenOverlay.classList.remove('active');
-        if (document.fullscreenElement && document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
-        }
+      fullscreenBtn.addEventListener('click', openWatch);
+      fsExitBtn.addEventListener('click', closeWatch);
+      fsPlayBtn.addEventListener('click', () => { togglePlay(); showWatchControls(); });
+      el('fsRestartBtn').addEventListener('click', () => { seekTo(0); state.scrollInitialized = false; showWatchControls(); });
+      fsOrientBtn.addEventListener('click', () => {
+        watchView = (watchView + 1) % VIEWS.length;
+        fsOrientBtn.textContent = `View: ${VIEWS[watchView]}`;
+        showWatchControls();
+        turnScreen();
       });
-
-      document.addEventListener('fullscreenchange', () => {
-        if (!document.fullscreenElement) {
-          fullscreenOverlay.classList.remove('active');
-        }
-      });
+      fsCanvas.addEventListener('click', tapPicture);
+      fullscreenOverlay.addEventListener('mousemove', showWatchControls);
+      window.addEventListener('resize', () => { if (isWatching()) sizeWatchCanvas(); });
+      document.addEventListener('visibilitychange', () => { if (isWatching() && !document.hidden) lockAwake(); });
+      document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) closeWatch(); });
 
       // Keyboard shortcut: Spacebar to play/pause or stamp during sync
       document.addEventListener('keydown', (e) => {
@@ -3662,14 +3774,17 @@
         if (e.code === 'Space') {
           e.preventDefault();
           const lyricsTabActive = el('tab-lyrics').classList.contains('active');
-          if (lyricsTabActive && state.isPlaying && state.syncCursor < state.lyrics.length) {
+          if (!isWatching() && lyricsTabActive && state.isPlaying && state.syncCursor < state.lyrics.length) {
             stampCurrentLine();
           } else {
             togglePlay();
           }
         }
-        if (e.code === 'Escape' && fullscreenOverlay.classList.contains('active')) {
-          fullscreenOverlay.classList.remove('active');
+        if (e.code === 'Escape') closeWatch();
+        if (e.code === 'KeyF' && !e.ctrlKey && !e.metaKey) isWatching() ? closeWatch() : openWatch();
+        if (isWatching() && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
+          e.preventDefault();
+          seekTo(Math.max(0, Math.min(state.duration, state.currentTime + (e.code === 'ArrowLeft' ? -5 : 5))));
         }
       });
 
@@ -3681,7 +3796,7 @@
           ? 'Renders frame by frame to MP4 on your phone. Keep this screen open until it finishes.'
           : `Records in real time as ${fmt}. Keep this screen open until it finishes.`;
       } else {
-        codecNote.textContent = 'Your browser does not support video recording here. You can still export .PNG frames, .LRC/.SRT files, or use TV Display.';
+        codecNote.textContent = 'Your browser does not support video recording here. You can still export .PNG frames, .LRC/.SRT files, or use Watch.';
       }
 
       // ---------- Init ----------
