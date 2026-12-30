@@ -6,7 +6,7 @@ Small web tools, built and improved one day at a time.
 
 | Tool | What it does | Version |
 |---|---|---|
-| [Chorus](chorus/) | Lyric video maker that runs in your browser and works offline | 1.0 |
+| [Chorus](Chorus/) | Lyric video maker that runs in your browser and works offline | 1.0 |
 
 ## About
 
