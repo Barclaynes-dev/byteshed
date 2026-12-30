@@ -1,0 +1,3697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Byteshed Chorus — Offline Lyric Video Maker</title>
+  <style>
+    :root {
+      --bg-app: #0d0d0f;
+      --bg-panel: #16161a;
+      --bg-elevated: #202026;
+      --bg-input: #111115;
+      --border: #2c2c35;
+      --border-strong: #3e3e4b;
+      --text-primary: #f4f4f6;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --accent: #1db954;
+      --accent-hover: #1ed760;
+      --danger: #ef4444;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      transition: background 0.15s ease, transform 0.1s ease, opacity 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* App Layout */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      max-width: 100vw;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #081c0f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-badge {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: rgba(29, 185, 84, 0.15);
+      color: #4ade80;
+      border: 1px solid rgba(29, 185, 84, 0.3);
+      white-space: nowrap;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      min-height: 38px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #06180c;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #2b2b34;
+      border-color: var(--border-strong);
+    }
+
+    .btn-ghost {
+      color: var(--text-secondary);
+      padding: 7px 10px;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text-primary);
+      background: var(--bg-elevated);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.25);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      min-height: 32px;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    /* Main Workspace Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      flex: 1;
+      min-height: calc(100vh - 59px);
+    }
+
+    /* Left Sidebar Controls */
+    .sidebar {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 59px);
+      overflow: hidden;
+    }
+
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 8px;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-panel);
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 8px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: transparent;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .tab-btn.active {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      box-shadow: inset 0 0 0 1px var(--border-strong);
+    }
+
+    .sidebar-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    .card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    textarea,
+    select {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      font-size: 13px;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    textarea:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 120px;
+      line-height: 1.5;
+    }
+
+    /* Upload Dropzone */
+    .dropzone {
+      position: relative;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      background: rgba(255, 255, 255, 0.02);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(29, 185, 84, 0.06);
+    }
+
+    .dropzone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .dropzone-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .dropzone-text {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .dropzone-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dropzone-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .cover-preview-thumb {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    /* Color Swatches */
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 7px;
+      align-items: center;
+    }
+
+    .swatch {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+
+    .swatch:hover {
+      transform: scale(1.1);
+    }
+
+    .swatch.active {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+    }
+
+    .color-picker-wrap {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px solid var(--border-strong);
+      position: relative;
+      cursor: pointer;
+    }
+
+    .color-picker-wrap input[type="color"] {
+      position: absolute;
+      inset: -6px;
+      width: calc(100% + 12px);
+      height: calc(100% + 12px);
+      border: none;
+      cursor: pointer;
+      background: none;
+    }
+
+    /* Toggle Row */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+    .toggle-row small {
+      display: block;
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .switch {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #33333f;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      top: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.15s ease;
+    }
+
+    .switch input:checked + .slider {
+      background: var(--accent);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(18px);
+    }
+
+    /* Tap to Sync Controls */
+    .sync-banner {
+      background: linear-gradient(135deg, rgba(29, 185, 84, 0.14), rgba(29, 185, 84, 0.05));
+      border: 1px solid rgba(29, 185, 84, 0.35);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sync-current-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #4ade80;
+      font-weight: 700;
+    }
+
+    .sync-next-line {
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lyric-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 290px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .lyric-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .lyric-item.active {
+      border-color: var(--accent);
+      background: rgba(29, 185, 84, 0.12);
+    }
+
+    .lyric-item.next-sync {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.1);
+    }
+
+    .lyric-time-btn {
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      min-width: 48px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .lyric-text-preview {
+      flex: 1;
+      font-size: 12px;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+
+    .nudge-group {
+      display: flex;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .nudge-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nudge-btn:hover {
+      color: #fff;
+      background: #2f2f3b;
+    }
+
+    /* Aspect Ratio Cards */
+    .ratio-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .ratio-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 6px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1.5px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .ratio-card small {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .ratio-card.active {
+      border-color: var(--accent);
+      background: rgba(29, 185, 84, 0.1);
+      color: var(--text-primary);
+    }
+
+    .ratio-shape {
+      border: 2px solid currentColor;
+      border-radius: 3px;
+    }
+
+    .ratio-shape.portrait { width: 16px; height: 26px; }
+    .ratio-shape.landscape { width: 28px; height: 17px; }
+    .ratio-shape.square { width: 22px; height: 22px; }
+
+    /* Progress Bar for Video Export */
+    .export-progress {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--accent);
+    }
+
+    .export-progress.active {
+      display: flex;
+    }
+
+    .progress-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #2b2b36;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.15s linear;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Right Preview Stage */
+    .stage {
+      display: flex;
+      flex-direction: column;
+      background: radial-gradient(circle at center, #1b1b22 0%, #0d0d0f 70%);
+      padding: 16px 20px;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .stage-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .ratio-pills {
+      display: inline-flex;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .ratio-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .ratio-pill.active {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+
+    .stage-info {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .canvas-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 400px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .canvas-frame {
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      max-width: 100%;
+      max-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+    }
+
+    .canvas-frame.tv-frame {
+      border-radius: 14px;
+    }
+
+    #previewCanvas {
+      display: block;
+      max-width: 100%;
+      max-height: calc(100vh - 230px);
+      width: auto;
+      height: auto;
+      cursor: pointer;
+    }
+
+    /* Bottom Transport Bar */
+    .transport {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 16px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .play-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: #ffffff;
+      color: #0d0d0f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .play-btn:hover:not(:disabled) {
+      transform: scale(1.05);
+    }
+
+    .scrubber-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    input[type="range"].scrubber {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: #3a3a46;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+
+    input[type="range"].scrubber::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: none;
+      cursor: pointer;
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Fullscreen Overlay */
+    .fullscreen-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: #000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .fullscreen-overlay.active {
+      display: flex;
+    }
+
+    #fsCanvas {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .fs-controls {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      display: flex;
+      gap: 8px;
+      opacity: 0.25;
+      transition: opacity 0.2s ease;
+      z-index: 101;
+    }
+
+    .fullscreen-overlay:hover .fs-controls,
+    .fs-controls:hover {
+      opacity: 1;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #23232b;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 200;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .note {
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+
+    .inline-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .inline-row > .btn {
+      flex: 1;
+    }
+
+    /* Range input styling for sliders inside cards */
+    .setting-range {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .setting-range input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+
+    .setting-range span {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      min-width: 38px;
+      text-align: right;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .stage {
+        order: -1;
+        padding: 12px 14px;
+      }
+
+      .canvas-container {
+        min-height: 290px;
+      }
+
+      #previewCanvas {
+        max-height: 46vh;
+      }
+
+      .sidebar {
+        border-right: none;
+        border-top: 1px solid var(--border);
+        max-height: none;
+      }
+
+      .topbar {
+        padding: 10px 14px;
+      }
+
+      .brand-badge {
+        display: none;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .btn-hide-mobile {
+        display: none;
+      }
+      .swatch-grid {
+        grid-template-columns: repeat(9, 1fr);
+        gap: 5px;
+      }
+      .field-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #343440;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #484858;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+          </svg>
+        </div>
+        <span class="brand-title">Byteshed Chorus</span>
+        <span class="brand-badge">100% Offline</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="saveProjectBtn" class="btn btn-secondary btn-sm btn-hide-mobile" title="Save project JSON offline">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+          Save
+        </button>
+        <button id="fullscreenBtn" class="btn btn-primary btn-sm" title="Full screen display for TV or phone">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+          TV Display
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Left Sidebar -->
+      <aside class="sidebar">
+        <nav class="tab-bar" role="tablist">
+          <button class="tab-btn active" data-tab="track" role="tab" aria-selected="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle></svg>
+            Track
+          </button>
+          <button class="tab-btn" data-tab="lyrics" role="tab" aria-selected="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+            Lyrics
+          </button>
+          <button class="tab-btn" data-tab="export" role="tab" aria-selected="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            Export
+          </button>
+        </nav>
+
+        <div class="sidebar-content">
+          <!-- TAB 1: TRACK & STYLE -->
+          <section id="tab-track" class="tab-panel active">
+            <div class="card">
+              <div class="card-title">
+                <span>Audio &amp; Artwork</span>
+                <span id="audioStatusBadge" style="color: #f59e0b; font-size: 10px;">Demo Mode</span>
+              </div>
+
+              <label class="dropzone" id="audioDropzone">
+                <input type="file" id="audioInput" accept="audio/*" />
+                <div class="dropzone-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+                </div>
+                <div class="dropzone-text">
+                  <div class="dropzone-title" id="audioFileName">Upload your song (MP3, WAV, M4A)</div>
+                  <div class="dropzone-sub">Stays on your device — never uploaded online</div>
+                </div>
+              </label>
+
+              <label class="dropzone" id="coverDropzone">
+                <input type="file" id="coverInput" accept="image/*" />
+                <div id="coverThumbWrap" class="dropzone-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                </div>
+                <div class="dropzone-text">
+                  <div class="dropzone-title" id="coverFileName">Optional album cover art</div>
+                  <div class="dropzone-sub">Auto-matches background color &amp; TV side card</div>
+                </div>
+              </label>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="songTitleInput">Song Title</label>
+                  <input type="text" id="songTitleInput" value="Kampala Nights" placeholder="Song title" />
+                </div>
+                <div class="field">
+                  <label for="artistInput">Artist</label>
+                  <input type="text" id="artistInput" value="Demo Track" placeholder="Artist name" />
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Theme &amp; Colors</div>
+
+              <div class="field">
+                <label>Background Color</label>
+                <div class="swatch-grid" id="swatchGrid"></div>
+              </div>
+
+              <div class="field">
+                <label for="textScaleInput">Lyric Text Size</label>
+                <div class="setting-range">
+                  <input type="range" id="textScaleInput" min="0.8" max="1.35" step="0.05" value="1" />
+                  <span id="textScaleVal">100%</span>
+                </div>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  Classic Highlight
+                  <small>Sung + current lines white, upcoming dark</small>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="classicHighlightToggle" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  Show Player Controls
+                  <small>Bottom progress bar &amp; play button</small>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="showControlsToggle" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  Show Header Bar
+                  <small>Song title, artist &amp; icons at top</small>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="showHeaderToggle" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  Lyric Style
+                  <small>How the words appear on screen</small>
+                </div>
+                <select id="styleSelect" style="padding:8px;border-radius:8px;background:#222;color:#fff;border:1px solid #444;">
+                  <option value="classic">Classic</option>
+                  <option value="soft">Soft Focus</option>
+                  <option value="oneline">One Line</option>
+                  <option value="karaoke">Karaoke Fill</option>
+                  <option value="typewriter">Typewriter</option>
+                  <option value="cover">Cover Card</option>
+                </select>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  Show Extra Icons
+                  <small>Down arrow, flag &amp; microphone</small>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="showIconsToggle" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  Album Cover on TV
+                  <small>Off: full-screen lyrics, title at bottom left</small>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="tvSplitToggle" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Project Files</div>
+              <div class="inline-row">
+                <label class="btn btn-secondary btn-sm" style="position: relative; cursor: pointer;">
+                  <input type="file" id="loadProjectInput" accept=".json,.lrc" style="position:absolute;inset:0;opacity:0;cursor:pointer;" />
+                  Import .JSON / .LRC
+                </label>
+                <button id="resetDemoBtn" class="btn btn-secondary btn-sm">Load Sample</button>
+              </div>
+              <p class="note">Save your synced project as a <code>.json</code> file anytime so you can reopen it later with zero internet.</p>
+            </div>
+          </section>
+
+          <!-- TAB 2: LYRICS & SYNC -->
+          <section id="tab-lyrics" class="tab-panel">
+            <div class="card">
+              <div class="card-title">
+                <span>1. Paste Lyrics or .LRC Timestamps</span>
+                <button id="applyLyricsBtn" class="btn btn-primary btn-sm">Apply Lines</button>
+              </div>
+              <textarea id="lyricsTextarea" placeholder="Paste plain lyrics OR synced .LRC text like:&#10;[00:12.40] First line of the song&#10;[00:16.80] Second line of the song"></textarea>
+              <div class="inline-row">
+                <label class="btn btn-secondary btn-sm" style="position: relative; cursor: pointer;">
+                  <input type="file" id="lyricsTabLrcInput" accept=".lrc,.txt" style="position:absolute;inset:0;opacity:0;cursor:pointer;" />
+                  Import .LRC
+                </label>
+                <button id="fetchLrcOnlineBtn" class="btn btn-secondary btn-sm" title="Requires internet — fetches already-synced lyrics for released songs">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                  Auto-Fetch (Online)
+                </button>
+              </div>
+              <p class="note" id="fetchLrcStatus">Easiest workflow: paste <code>[mm:ss.xx]</code> lines from any LRC site and click <strong>Apply Lines</strong> — timestamps are detected automatically.</p>
+            </div>
+
+            <div class="card">
+              <div class="card-title">
+                <span>2. Fine-Tune Timing</span>
+                <div style="display:flex;gap:4px;">
+                  <button id="quickExportLrcBtn" class="btn btn-ghost btn-sm" title="Download synced .LRC file">Export .LRC</button>
+                  <button id="autoSpreadBtn" class="btn btn-ghost btn-sm" title="Evenly space timestamps across the song">Auto-Spread</button>
+                </div>
+              </div>
+
+              <div class="sync-banner">
+                <div class="sync-current-label" id="syncStatusText">Ready — tap while song plays</div>
+                <div class="sync-next-line" id="syncNextLineText">Press Sync to stamp line 1</div>
+                <div class="inline-row">
+                  <button id="stampBtn" class="btn btn-primary">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 15"></polyline></svg>
+                    Sync Next Line (Space)
+                  </button>
+                  <button id="rewindSyncBtn" class="btn btn-secondary btn-sm" style="flex:0 0 auto;">↺</button>
+                </div>
+              </div>
+
+              <div class="lyric-list" id="lyricList"></div>
+            </div>
+          </section>
+
+          <!-- TAB 3: EXPORT -->
+          <section id="tab-export" class="tab-panel">
+            <div class="card">
+              <div class="card-title">Screen Display Format</div>
+              <div class="ratio-grid" id="ratioCardGrid">
+                <button class="ratio-card active" data-ratio="9:16">
+                  <span class="ratio-shape portrait"></span>
+                  <span>Phone</span>
+                  <small>9:16 Vertical</small>
+                </button>
+                <button class="ratio-card" data-ratio="16:9">
+                  <span class="ratio-shape landscape"></span>
+                  <span>TV / Web</span>
+                  <small>16:9 Wide</small>
+                </button>
+                <button class="ratio-card" data-ratio="1:1">
+                  <span class="ratio-shape square"></span>
+                  <span>Square</span>
+                  <small>1:1 Post</small>
+                </button>
+              </div>
+              <p class="note">Choosing a format immediately reshapes both the preview and your exported video or image.</p>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Export Lyric Video</div>
+              <div class="field">
+                <label for="qualitySelect">Resolution Quality</label>
+                <select id="qualitySelect">
+                  <option value="1080">Full HD (1080p) — Best for TV &amp; sharing</option>
+                  <option value="720">Standard HD (720p) — Faster &amp; smaller file</option>
+                </select>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="exportRangeSelect">Clip Length</label>
+                  <select id="exportRangeSelect">
+                    <option value="full">Full Song</option>
+                    <option value="30">First 30 seconds</option>
+                    <option value="15">First 15 seconds</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="fpsSelect">Frame Rate</label>
+                  <select id="fpsSelect">
+                    <option value="24" selected>24 fps (Smooth &amp; Crisp)</option>
+                    <option value="20">20 fps (Mobile-Safe)</option>
+                    <option value="15">15 fps (Lightest / Low RAM)</option>
+                    <option value="30">30 fps (Desktop / High RAM)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  Mute Speakers While Exporting
+                  <small>Audio still saves inside the video at full volume</small>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="muteExportToggle" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="export-progress" id="exportProgressBox">
+                <div class="progress-meta">
+                  <span id="exportStatusLabel">Recording video…</span>
+                  <span id="exportPctLabel">0%</span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" id="exportProgressFill"></div>
+                </div>
+                <button id="cancelExportBtn" class="btn btn-danger btn-sm btn-block">Cancel Export</button>
+              </div>
+
+              <button id="exportVideoBtn" class="btn btn-primary btn-block">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2"></rect></svg>
+                Export Video with Audio
+              </button>
+              <p class="note" id="codecNote">Exports locally in your browser via real-time canvas recording (MP4 or WebM with audio depending on your browser).</p>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Other Offline Exports</div>
+              <div class="inline-row">
+                <button id="exportPngBtn" class="btn btn-secondary btn-sm">Save Frame (.PNG)</button>
+                <button id="exportLrcBtn" class="btn btn-secondary btn-sm">Lyrics (.LRC)</button>
+                <button id="exportSrtBtn" class="btn btn-secondary btn-sm">Subtitles (.SRT)</button>
+              </div>
+              <p class="note">For instant large-screen TV playback with zero rendering wait, click <strong>TV Display</strong> in the top bar.</p>
+            </div>
+          </section>
+        </div>
+      </aside>
+
+      <!-- Right Preview Stage -->
+      <section class="stage">
+        <div class="stage-header">
+          <div class="ratio-pills" id="stageRatioPills">
+            <button class="ratio-pill active" data-ratio="9:16">Phone 9:16</button>
+            <button class="ratio-pill" data-ratio="16:9">TV 16:9</button>
+            <button class="ratio-pill" data-ratio="1:1">Square 1:1</button>
+          </div>
+          <div class="stage-info" id="stageDimInfo">1080 × 1920</div>
+        </div>
+
+        <div class="canvas-container" id="canvasContainer">
+          <div class="canvas-frame" id="canvasFrame">
+            <canvas id="previewCanvas" width="1080" height="1920"></canvas>
+          </div>
+        </div>
+
+        <div class="transport">
+          <button id="playPauseBtn" class="play-btn" title="Play / Pause">
+            <svg id="playIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+            <svg id="pauseIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
+          </button>
+
+          <div class="scrubber-wrap">
+            <input type="range" id="scrubber" class="scrubber" min="0" max="60" step="0.05" value="12" />
+            <div class="time-row">
+              <span id="elapsedLabel">0:12</span>
+              <span id="remainingLabel">-0:48</span>
+            </div>
+          </div>
+
+          <button id="quickStampBtn" class="btn btn-secondary btn-sm" title="Sync next lyric line at current time">
+            Sync Line
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Fullscreen TV / Phone Display Overlay -->
+  <div class="fullscreen-overlay" id="fullscreenOverlay">
+    <canvas id="fsCanvas"></canvas>
+    <div class="fs-controls">
+      <button id="fsPlayBtn" class="btn btn-secondary btn-sm">Play / Pause</button>
+      <button id="fsExitBtn" class="btn btn-primary btn-sm">Exit Display</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ---------- Presets & Constants ----------
+      const COLOR_PRESETS = [
+        { name: 'Dusty Mauve', hex: '#8c6d73' },
+        { name: 'Sage', hex: '#587266' },
+        { name: 'Slate Blue', hex: '#435a78' },
+        { name: 'Terracotta', hex: '#8f5546' },
+        { name: 'Deep Plum', hex: '#5c496e' },
+        { name: 'Warm Sand', hex: '#8c7456' },
+        { name: 'Forest', hex: '#285943' },
+        { name: 'Charcoal', hex: '#2c2c32' }
+      ];
+
+      const DEMO_LYRICS = [
+        { time: 0.0, text: 'City lights are waking up along the hill' },
+        { time: 3.8, text: 'Windows glowing golden while the air is still' },
+        { time: 7.4, text: 'Turn the volume higher as we take the bend' },
+        { time: 11.2, text: 'Hoping that this quiet moment never ends' },
+        { time: 15.0, text: 'We are tracing shadows on the dashboard glass' },
+        { time: 19.0, text: 'Laughing at the tiny signs we always pass' },
+        { time: 23.0, text: 'Every melody becomes a place we know' },
+        { time: 27.0, text: 'Pulling us together everywhere we go' },
+        { time: 31.2, text: 'Hold the chorus steady let the evening glow' },
+        { time: 35.4, text: 'Singing every word we never thought we knew' },
+        { time: 39.8, text: 'No need for tomorrow when tonight feels true' },
+        { time: 44.2, text: 'Let the rhythm carry everything away' },
+        { time: 48.6, text: 'Until the morning paints a brighter shade of gray' },
+        { time: 53.2, text: 'Keep the speakers humming till we reach the door' }
+      ];
+
+      const RATIO_MAP = {
+        '9:16': { label: 'Phone 9:16', w1080: 1080, h1080: 1920, w720: 720, h720: 1280 },
+        '16:9': { label: 'TV 16:9', w1080: 1920, h1080: 1080, w720: 1280, h720: 720 },
+        '1:1':  { label: 'Square 1:1', w1080: 1080, h1080: 1080, w720: 720, h720: 720 }
+      };
+
+      // ---------- App State ----------
+      const state = {
+        title: 'Kampala Nights',
+        artist: 'Demo Track',
+        bgColor: '#8c6d73',
+        ratio: '9:16',
+        textScale: 1.0,
+        classicHighlight: true,
+        showControls: true,
+        showHeader: true,
+        showIcons: false,
+        lyricStyle: 'classic',
+        tvSplit: true,
+        lyrics: DEMO_LYRICS.map(l => ({ ...l })),
+        hasAudio: false,
+        audioUrl: null,
+        audioFileName: '',
+        duration: 60,
+        currentTime: 12.0,
+        isPlaying: false,
+        syncCursor: 0,
+        coverImg: null,
+        smoothScrollY: 0,
+        scrollInitialized: false,
+        lastActiveIndex: -1,
+        isExporting: false,
+        mediaRecorder: null,
+        cancelExportFlag: false
+      };
+
+      // ---------- Audio Engine ----------
+      const audioEl = new Audio();
+      audioEl.crossOrigin = 'anonymous';
+      audioEl.preload = 'metadata';
+
+      let audioCtx = null;
+      let audioSourceNode = null;
+      let speakerGain = null;
+      let destStreamNode = null;
+      let demoTimerLast = null;
+
+      function ensureAudioContext() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        if (state.hasAudio && !audioSourceNode) {
+          audioSourceNode = audioCtx.createMediaElementSource(audioEl);
+          speakerGain = audioCtx.createGain();
+          speakerGain.gain.value = 1;
+          audioSourceNode.connect(speakerGain);
+          speakerGain.connect(audioCtx.destination);
+          destStreamNode = audioCtx.createMediaStreamDestination();
+          audioSourceNode.connect(destStreamNode);
+        }
+        return audioCtx;
+      }
+
+      // ---------- DOM Elements ----------
+      const el = (id) => document.getElementById(id);
+      const previewCanvas = el('previewCanvas');
+      const pCtx = previewCanvas.getContext('2d');
+      const fsCanvas = el('fsCanvas');
+      const fsCtx = fsCanvas.getContext('2d');
+
+      const canvasFrame = el('canvasFrame');
+      const stageDimInfo = el('stageDimInfo');
+      const scrubber = el('scrubber');
+      const elapsedLabel = el('elapsedLabel');
+      const remainingLabel = el('remainingLabel');
+      const playPauseBtn = el('playPauseBtn');
+      const playIcon = el('playIcon');
+      const pauseIcon = el('pauseIcon');
+      const toastEl = el('toast');
+
+      const audioInput = el('audioInput');
+      const coverInput = el('coverInput');
+      const audioFileName = el('audioFileName');
+      const coverFileName = el('coverFileName');
+      const coverThumbWrap = el('coverThumbWrap');
+      const audioStatusBadge = el('audioStatusBadge');
+
+      const songTitleInput = el('songTitleInput');
+      const artistInput = el('artistInput');
+      const swatchGrid = el('swatchGrid');
+      const textScaleInput = el('textScaleInput');
+      const textScaleVal = el('textScaleVal');
+      const classicHighlightToggle = el('classicHighlightToggle');
+      const showControlsToggle = el('showControlsToggle');
+      const showHeaderToggle = el('showHeaderToggle');
+      const tvSplitToggle = el('tvSplitToggle');
+
+      const lyricsTextarea = el('lyricsTextarea');
+      const applyLyricsBtn = el('applyLyricsBtn');
+      const lyricList = el('lyricList');
+      const stampBtn = el('stampBtn');
+      const quickStampBtn = el('quickStampBtn');
+      const rewindSyncBtn = el('rewindSyncBtn');
+      const autoSpreadBtn = el('autoSpreadBtn');
+      const syncStatusText = el('syncStatusText');
+      const syncNextLineText = el('syncNextLineText');
+
+      const qualitySelect = el('qualitySelect');
+      const exportRangeSelect = el('exportRangeSelect');
+      const exportVideoBtn = el('exportVideoBtn');
+      const exportProgressBox = el('exportProgressBox');
+      const exportStatusLabel = el('exportStatusLabel');
+      const exportPctLabel = el('exportPctLabel');
+      const exportProgressFill = el('exportProgressFill');
+      const cancelExportBtn = el('cancelExportBtn');
+      const codecNote = el('codecNote');
+
+      const fullscreenOverlay = el('fullscreenOverlay');
+      const fullscreenBtn = el('fullscreenBtn');
+      const fsPlayBtn = el('fsPlayBtn');
+      const fsExitBtn = el('fsExitBtn');
+
+      // ---------- Helpers ----------
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
+      }
+
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(sec || 0));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${m}:${String(r).padStart(2, '0')}`;
+      }
+
+      function formatTimePrecise(sec) {
+        const s = Math.max(0, Number(sec) || 0);
+        const m = Math.floor(s / 60);
+        const r = (s % 60).toFixed(1).padStart(4, '0');
+        return `${m}:${r}`;
+      }
+
+      function formatLrcTime(sec) {
+        const s = Math.max(0, Number(sec) || 0);
+        const m = Math.floor(s / 60);
+        const whole = Math.floor(s % 60);
+        const hun = Math.floor((s - Math.floor(s)) * 100);
+        return `${String(m).padStart(2, '0')}:${String(whole).padStart(2, '0')}.${String(hun).padStart(2, '0')}`;
+      }
+
+      function formatSrtTime(sec) {
+        const s = Math.max(0, Number(sec) || 0);
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const whole = Math.floor(s % 60);
+        const ms = Math.floor((s - Math.floor(s)) * 1000);
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(whole).padStart(2, '0')},${String(ms).padStart(3, '0')}`;
+      }
+
+      function hexToRgb(hex) {
+        const clean = hex.replace('#', '');
+        const n = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
+        return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+      }
+
+      function rgbToHex(r, g, b) {
+        return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+      }
+
+      function isLightColor(hex) {
+        const { r, g, b } = hexToRgb(hex);
+        const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        return lum > 0.62;
+      }
+
+      function extractMutedColor(img) {
+        try {
+          const c = document.createElement('canvas');
+          c.width = 24;
+          c.height = 24;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, 24, 24);
+          const data = ctx.getImageData(0, 0, 24, 24).data;
+          let r = 0, g = 0, b = 0, count = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            r += data[i]; g += data[i + 1]; b += data[i + 2]; count++;
+          }
+          r /= count; g /= count; b /= count;
+          // Mute slightly like a matte lyric palette
+          const avg = (r + g + b) / 3;
+          r = r * 0.72 + avg * 0.12;
+          g = g * 0.72 + avg * 0.12;
+          b = b * 0.72 + avg * 0.12;
+          // Ensure readable mid-darkness
+          const maxC = Math.max(r, g, b);
+          if (maxC > 165) {
+            const f = 148 / maxC;
+            r *= f; g *= f; b *= f;
+          }
+          return rgbToHex(r, g, b);
+        } catch {
+          return '#8c6d73';
+        }
+      }
+
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 60000); // large videos need time to finish saving
+      }
+
+      function slugify(str) {
+        return (str || 'lyrics').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'lyrics';
+      }
+
+      // Pure-JS WebM duration fixer: fixes Chrome MediaRecorder's missing Duration header (shows 00:01 in Gallery)
+      async function fixWebmDuration(blob, durationMs) {
+        try {
+          if (!durationMs || !isFinite(durationMs) || durationMs <= 0) return blob;
+          const buf = await blob.arrayBuffer();
+          const bytes = new Uint8Array(buf);
+          const len = bytes.length;
+
+          function readVint(offset, keepMarker) {
+            if (offset >= len) return null;
+            const first = bytes[offset];
+            let mask = 0x80;
+            let width = 1;
+            while (width <= 8 && !(first & mask)) {
+              mask >>= 1;
+              width++;
+            }
+            if (width > 8 || offset + width > len) return null;
+            let val = keepMarker ? first : (first & (mask - 1));
+            for (let i = 1; i < width; i++) {
+              val = (val * 256) + bytes[offset + i];
+            }
+            return { value: val, length: width };
+          }
+
+          function findChild(start, end, targetId) {
+            let pos = start;
+            while (pos < end) {
+              const id = readVint(pos, true);
+              if (!id) break;
+              const size = readVint(pos + id.length, false);
+              if (!size) break;
+              const dataStart = pos + id.length + size.length;
+              const isUnknownSize = (size.length === 1 && bytes[pos + id.length] === 0xff) ||
+                                    (size.length === 8 && size.value === 72057594037927935);
+              const dataEnd = isUnknownSize ? end : Math.min(end, dataStart + size.value);
+              if (id.value === targetId) {
+                return { pos, dataStart, dataEnd, idLen: id.length, sizeLen: size.length, isUnknownSize };
+              }
+              if (isUnknownSize || dataEnd <= pos) break;
+              pos = dataEnd;
+            }
+            return null;
+          }
+
+          // Segment = 0x18538067, Info = 0x1549A966, TimecodeScale = 0x2AD7B1, Duration = 0x4489
+          const seg = findChild(0, len, 0x18538067);
+          if (!seg) return blob;
+          const info = findChild(seg.dataStart, seg.dataEnd, 0x1549A966);
+          if (!info) return blob;
+
+          // Read TimecodeScale (default 1,000,000 ns = 1 ms)
+          let timecodeScale = 1000000;
+          const tcEl = findChild(info.dataStart, info.dataEnd, 0x2AD7B1);
+          if (tcEl) {
+            let tc = 0;
+            for (let i = tcEl.dataStart; i < tcEl.dataEnd; i++) {
+              tc = (tc * 256) + bytes[i];
+            }
+            if (tc > 0) timecodeScale = tc;
+          }
+          const durationValue = (durationMs * 1000000) / timecodeScale;
+
+          // If Duration element already exists (4 or 8 bytes), overwrite it in place!
+          const durEl = findChild(info.dataStart, info.dataEnd, 0x4489);
+          if (durEl) {
+            const view = new DataView(buf);
+            const byteLen = durEl.dataEnd - durEl.dataStart;
+            if (byteLen === 8) {
+              view.setFloat64(durEl.dataStart, durationValue, false);
+              return new Blob([buf], { type: blob.type });
+            } else if (byteLen === 4) {
+              view.setFloat32(durEl.dataStart, durationValue, false);
+              return new Blob([buf], { type: blob.type });
+            }
+          }
+
+          // Otherwise insert a new 11-byte Duration element (0x4489 + 0x88 + float64) inside Info
+          if (info.isUnknownSize) return blob;
+          const insertPos = info.dataEnd;
+          const durEntry = new Uint8Array(11);
+          durEntry[0] = 0x44; durEntry[1] = 0x89; durEntry[2] = 0x88;
+          new DataView(durEntry.buffer).setFloat64(3, durationValue, false);
+
+          // Rebuild Info size field safely if it's fixed-length <= 4 bytes
+          const oldInfoSize = info.dataEnd - info.dataStart;
+          const newInfoSize = oldInfoSize + durEntry.length;
+          const out = new Uint8Array(len + durEntry.length);
+          out.set(bytes.subarray(0, insertPos), 0);
+          out.set(durEntry, insertPos);
+          out.set(bytes.subarray(insertPos), insertPos + durEntry.length);
+
+          // Patch Info size bytes in-place (preserving exact byte width with VINT marker)
+          const sizeStart = info.pos + info.idLen;
+          const sizeWidth = info.sizeLen;
+          const marker = 1 << (8 - sizeWidth);
+          let rem = newInfoSize;
+          for (let i = sizeWidth - 1; i >= 0; i--) {
+            out[sizeStart + i] = rem & 0xff;
+            rem = Math.floor(rem / 256);
+          }
+          out[sizeStart] |= marker;
+
+          // Patch Segment size if known and fixed-width
+          if (!seg.isUnknownSize) {
+            const newSegSize = (seg.dataEnd - seg.dataStart) + durEntry.length;
+            const sStart = seg.pos + seg.idLen;
+            const sWidth = seg.sizeLen;
+            const sMarker = 1 << (8 - sWidth);
+            let sRem = newSegSize;
+            for (let i = sWidth - 1; i >= 0; i--) {
+              out[sStart + i] = sRem & 0xff;
+              sRem = Math.floor(sRem / 256);
+            }
+            out[sStart] |= sMarker;
+          }
+
+          return new Blob([out], { type: blob.type });
+        } catch {
+          return blob;
+        }
+      }
+
+      function getBestVideoMime() {
+        if (typeof MediaRecorder === 'undefined') return '';
+        const candidates = [
+          'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+          'video/mp4',
+          'video/webm;codecs=vp8,opus',
+          'video/webm',
+          'video/webm;codecs=vp9,opus'
+        ];
+        return candidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+      }
+
+      function getActiveLineIndex(t) {
+        let active = -1;
+        for (let i = 0; i < state.lyrics.length; i++) {
+          if (t >= state.lyrics[i].time) active = i;
+          else break;
+        }
+        return active;
+      }
+
+      // ---------- Canvas Text Wrapping ----------
+      function wrapText(ctx, text, maxWidth) {
+        if (!text) return [''];
+        const words = text.split(/\s+/);
+        const lines = [];
+        let current = words[0] || '';
+        for (let i = 1; i < words.length; i++) {
+          const test = current + ' ' + words[i];
+          if (ctx.measureText(test).width <= maxWidth) {
+            current = test;
+          } else {
+            lines.push(current);
+            current = words[i];
+          }
+        }
+        lines.push(current);
+        return lines;
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      // ---------- Lyric Renderer ----------
+      // ---------- Extra lyric styles ----------
+      // Line progress is estimated from the line's length, because LRC only times whole lines
+      function lineProgress(i, t) {
+        const line = state.lyrics[i];
+        const next = state.lyrics[i + 1];
+        const gap = Math.max(0.3, (next ? next.time : line.time + 5) - line.time);
+        const sing = Math.max(0.3, Math.min(gap * 0.92, 0.8 + line.text.length * 0.09));
+        return Math.max(0, Math.min(1, (t - line.time) / sing));
+      }
+      const ease = (x) => { const k = Math.max(0, Math.min(1, x)); return k * k * (3 - 2 * k); };
+
+      // Painted tiny then stretched, so moving colours cost almost nothing per frame
+      function drawMovingColours(ctx, W, H, t) {
+        const small = state._blobCanvas || (state._blobCanvas = document.createElement('canvas'));
+        const w = 64, h = Math.max(36, Math.round(64 * H / W));
+        if (small.width !== w || small.height !== h) { small.width = w; small.height = h; }
+        const c = small.getContext('2d');
+        const key = `${state.bgColor}|${state.coverImg ? state.coverImg.src.length : 0}`;
+        if (!state._palette || state._palette.key !== key) {
+          const base = hexToRgb(state.bgColor);
+          const mix = (rgb, to, k) => rgb.map(v => Math.round(v + (to - v) * k));
+          const b = [base.r, base.g, base.b];
+          let colours = [mix(b, 255, 0.28), mix(b, 0, 0.5), [b[0], b[1], Math.min(255, b[2] + 55)]];
+          if (state.coverImg) {
+            c.clearRect(0, 0, w, h);
+            c.drawImage(state.coverImg, 0, 0, 3, 3);
+            colours = [[0, 0], [2, 1], [1, 2]].map(([x, y]) => Array.from(c.getImageData(x, y, 1, 1).data).slice(0, 3));
+          }
+          state._palette = { key, colours };
+        }
+        c.fillStyle = state.bgColor;
+        c.fillRect(0, 0, w, h);
+        state._palette.colours.forEach((rgb, i) => {
+          const x = w * (0.5 + 0.42 * Math.sin(t * (0.11 + i * 0.04) + i * 2.1));
+          const y = h * (0.5 + 0.40 * Math.cos(t * (0.09 + i * 0.03) + i * 4.2));
+          const g = c.createRadialGradient(x, y, 0, x, y, Math.max(w, h) * 0.6);
+          g.addColorStop(0, `rgba(${rgb.join(',')},0.95)`);
+          g.addColorStop(1, `rgba(${rgb.join(',')},0)`);
+          c.fillStyle = g;
+          c.fillRect(0, 0, w, h);
+        });
+        c.fillStyle = 'rgba(0,0,0,0.38)'; // keeps white text readable
+        c.fillRect(0, 0, w, h);
+        ctx.drawImage(small, 0, 0, W, H);
+      }
+
+      // Each blurred line is rendered once and reused, to stay smooth on phones
+      function lineSprite(block, font, lineHeight, width, blur) {
+        const cache = state._sprites || (state._sprites = new Map());
+        const key = `${font}|${width}|${blur}|${block.wrapped.join('\n')}`;
+        let sprite = cache.get(key);
+        if (sprite) return sprite;
+        const pad = Math.ceil(blur * 2.5) + 4;
+        sprite = document.createElement('canvas');
+        sprite.width = Math.ceil(width) + pad * 2;
+        sprite.height = Math.ceil(block.h) + pad * 2;
+        const c = sprite.getContext('2d');
+        c.font = font;
+        c.textBaseline = 'top';
+        c.fillStyle = '#ffffff';
+        if (blur && 'filter' in c) c.filter = `blur(${blur}px)`;
+        block.wrapped.forEach((text, j) => c.fillText(text, pad, pad + j * lineHeight));
+        sprite.pad = pad;
+        if (cache.size >= 24) cache.delete(cache.keys().next().value);
+        cache.set(key, sprite);
+        return sprite;
+      }
+
+      function drawCover(ctx, x, y, size) {
+        ctx.save();
+        drawRoundedRect(ctx, x, y, size, size, Math.round(size * 0.04));
+        ctx.clip();
+        const img = state.coverImg;
+        if (img) {
+          const scale = Math.max(size / img.width, size / img.height);
+          ctx.drawImage(img, x + (size - img.width * scale) / 2, y + (size - img.height * scale) / 2, img.width * scale, img.height * scale);
+        } else {
+          ctx.fillStyle = 'rgba(0,0,0,0.25)';
+          ctx.fillRect(x, y, size, size);
+          ctx.fillStyle = 'rgba(255,255,255,0.85)';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = `${Math.round(size * 0.4)}px sans-serif`;
+          ctx.fillText('♪', x + size / 2, y + size / 2);
+        }
+        ctx.restore();
+      }
+
+      // One Line, Typewriter and Cover Card: lines change in place instead of scrolling
+      function drawStaticStyle(ctx, v) {
+        const { t, active, left, width, top, height, fontSize, lineHeight, fontFamily, ink } = v;
+        const style = state.lyricStyle;
+        const line = state.lyrics[active];
+        const age = line ? t - line.time : 0;
+        const inK = ease(age / 0.3);
+        const centre = left + width / 2;
+        ctx.textBaseline = 'top';
+
+        const block = (text, size, x, y, alpha, align) => {
+          ctx.font = `800 ${size}px ${fontFamily}`;
+          ctx.textAlign = align;
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = ink;
+          const rows = wrapText(ctx, text, width);
+          rows.forEach((r, j) => ctx.fillText(r, x, y + j * size * 1.3));
+          ctx.globalAlpha = 1;
+          return rows.length * size * 1.3;
+        };
+        const measure = (text, size) => {
+          ctx.font = `800 ${size}px ${fontFamily}`;
+          return wrapText(ctx, text, width);
+        };
+
+        if (style === 'cover' && !v.noArt) {
+          const artSize = Math.min(width * 0.86, height * 0.58);
+          drawCover(ctx, centre - artSize / 2, top + height * 0.02, artSize);
+          let y = top + height * 0.02 + artSize + height * 0.06;
+          const size = Math.round(Math.min(fontSize, height * 0.055));
+          y += block(line ? line.text : '• • •', size, centre, y + (1 - inK) * size * 0.4, line ? inK : 0.6, 'center') + size * 0.5;
+          const next = state.lyrics[active + 1];
+          if (next) block(next.text, Math.round(size * 0.72), centre, y, 0.45, 'center');
+          return;
+        }
+
+        if (!line) {
+          block('• • •', Math.round(fontSize * 1.3), centre, top + height * 0.42, 0.6, 'center');
+          return;
+        }
+
+        if (style === 'oneline' || style === 'cover') {
+          const size = Math.round(fontSize * 1.25);
+          const rows = measure(line.text, size);
+          const y = top + (height - rows.length * size * 1.3) / 2;
+          block(line.text, size, centre, y + (1 - inK) * size * 0.6, inK, 'center');
+          return;
+        }
+
+        // Typewriter: words of the current line appear one by one
+        const size = Math.round(fontSize * 1.15);
+        const rows = measure(line.text, size);
+        const words = rows.join(' ').split(/\s+/).length;
+        let visible = Math.min(words, Math.floor(lineProgress(active, t) * words) + 1);
+        let y = top + height * 0.34;
+        const prev = state.lyrics[active - 1];
+        if (prev) {
+          const small = Math.round(size * 0.7);
+          const prevRows = measure(prev.text, small);
+          block(prev.text, small, left, y - prevRows.length * small * 1.3 - size * 0.6, 0.4, 'left');
+        }
+        ctx.font = `800 ${size}px ${fontFamily}`;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = ink;
+        rows.forEach((row, j) => {
+          const parts = row.split(/\s+/);
+          const shown = parts.slice(0, Math.max(0, visible)).join(' ');
+          visible -= parts.length;
+          if (shown) ctx.fillText(shown, left, y + j * size * 1.3);
+        });
+      }
+
+      // Soft Focus and Karaoke share the scrolling position of the Classic style
+      function drawScrollingStyle(ctx, v) {
+        const { t, active, blocks, scroll, left, width, top, height, lineHeight, topPad, font, ink } = v;
+        const soft = state.lyricStyle === 'soft';
+        const topStrength = Math.max(0, Math.min(1, (scroll - topPad * 0.5) / (lineHeight * 1.1)));
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(left - 40, top, width + 80, height);
+        ctx.clip();
+        ctx.font = font;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+
+        blocks.forEach((b, i) => {
+          const y = top + b.y - scroll;
+          if (y + b.h < top - lineHeight || y > top + height + lineHeight) return;
+          // Fade whole lines near the edges
+          const mid = (y + b.h / 2 - top) / height;
+          let edge = ease((1 - mid) / 0.25);
+          if (i !== active) edge *= 1 - topStrength * (1 - ease(mid / 0.14));
+
+          if (soft) {
+            const dist = active < 0 ? 1 : Math.min(3, Math.abs(i - active));
+            const blur = Math.round(dist * lineHeight * 0.035);
+            const sprite = lineSprite(b, font, lineHeight, width, blur);
+            ctx.globalAlpha = edge * (i === active ? 1 : Math.max(0.22, 0.55 - dist * 0.1));
+            ctx.drawImage(sprite, left - sprite.pad, y - sprite.pad);
+            return;
+          }
+
+          ctx.fillStyle = ink;
+          ctx.globalAlpha = edge * (i < active ? 0.75 : 0.32);
+          b.wrapped.forEach((text, j) => ctx.fillText(text, left, y + j * lineHeight));
+          if (i !== active) return;
+          const widths = b.wrapped.map(text => ctx.measureText(text).width);
+          let remaining = widths.reduce((n, w) => n + w, 0) * lineProgress(i, t);
+          ctx.globalAlpha = edge;
+          b.wrapped.forEach((text, j) => {
+            const fill = Math.min(widths[j], remaining);
+            remaining -= fill;
+            if (fill <= 0) return;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(left, y + j * lineHeight - lineHeight * 0.2, fill, lineHeight * 1.2);
+            ctx.clip();
+            ctx.fillText(text, left, y + j * lineHeight);
+            ctx.restore();
+          });
+        });
+        ctx.restore();
+      }
+
+      function renderFrame(ctx, W, H, timeVal, ratioMode) {
+        const bgHex = state.bgColor;
+        const lightBg = isLightColor(bgHex);
+        const { r: br, g: bg, b: bb } = hexToRgb(bgHex);
+
+        // Cached background gradient for blazing fast mobile rendering
+        const bgKey = `${bgHex}|${H}`;
+        if (!state._bgGradCache || state._bgGradCache.key !== bgKey) {
+          const g = ctx.createLinearGradient(0, 0, 0, H);
+          g.addColorStop(0, bgHex);
+          g.addColorStop(1, bgHex);
+          state._bgGradCache = { key: bgKey, fill: g };
+          const amb = ctx.createLinearGradient(0, 0, 0, H);
+          amb.addColorStop(0, 'rgba(255,255,255,0.03)');
+          amb.addColorStop(0.5, 'rgba(0,0,0,0)');
+          amb.addColorStop(1, 'rgba(0,0,0,0.09)');
+          state._bgGradCache.amb = amb;
+        }
+        ctx.save();
+        ctx.fillStyle = bgHex;
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = state._bgGradCache.amb;
+        ctx.fillRect(0, 0, W, H);
+
+        if (state.lyricStyle === 'soft') drawMovingColours(ctx, W, H, timeVal);
+
+        const isTV = ratioMode === '16:9';
+        const isSquare = ratioMode === '1:1';
+        const showSplit = isTV && state.tvSplit && state.lyricStyle !== 'cover';
+
+        const padX = isTV ? (showSplit ? W * 0.055 : W * 0.11) : W * 0.075;
+        const fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+
+        // Layout bounds for lyrics area
+        let lyricLeft = padX;
+        let lyricWidth = W - padX * 2;
+        const titleAtBottom = isTV && !state.tvSplit; // TV without album cover
+        const showTitle = state.showHeader && !titleAtBottom;
+        let topSafe = showTitle ? (isTV ? H * 0.14 : isSquare ? H * 0.14 : H * 0.125) : H * 0.08;
+        let bottomSafe = state.showControls ? (isTV ? H * 0.16 : isSquare ? H * 0.18 : H * 0.21) : H * 0.09;
+
+        if (titleAtBottom) bottomSafe = H * (state.showControls ? 0.24 : 0.17);
+
+        // TV Left Side Panel (Album Art + Title + Artist)
+        if (showSplit) {
+          const sideWidth = W * 0.31;
+          const artSize = Math.min(sideWidth * 0.88, H * 0.48);
+          const artX = padX;
+          const artY = (H - bottomSafe - artSize - H * 0.11) * 0.52 + H * 0.02;
+
+          // Fast crisp drop shadow (avoids heavy per-frame Gaussian blur on phones)
+          ctx.save();
+          drawRoundedRect(ctx, artX, artY + artSize * 0.025, artSize, artSize, Math.round(artSize * 0.04));
+          ctx.fillStyle = 'rgba(0,0,0,0.20)';
+          ctx.fill();
+          drawRoundedRect(ctx, artX, artY + artSize * 0.012, artSize, artSize, Math.round(artSize * 0.04));
+          ctx.fillStyle = 'rgba(0,0,0,0.16)';
+          ctx.fill();
+          ctx.restore();
+
+          if (state.coverImg) {
+            ctx.save();
+            drawRoundedRect(ctx, artX, artY, artSize, artSize, Math.round(artSize * 0.04));
+            ctx.clip();
+            const iw = state.coverImg.width, ih = state.coverImg.height;
+            const scale = Math.max(artSize / iw, artSize / ih);
+            const dw = iw * scale, dh = ih * scale;
+            ctx.drawImage(state.coverImg, artX + (artSize - dw) / 2, artY + (artSize - dh) / 2, dw, dh);
+            ctx.restore();
+          } else {
+            ctx.save();
+            drawRoundedRect(ctx, artX, artY, artSize, artSize, Math.round(artSize * 0.04));
+            const artGrad = ctx.createLinearGradient(artX, artY, artX + artSize, artY + artSize);
+            artGrad.addColorStop(0, 'rgba(255,255,255,0.22)');
+            artGrad.addColorStop(1, 'rgba(0,0,0,0.25)');
+            ctx.fillStyle = artGrad;
+            ctx.fill();
+            // Minimalist music note icon
+            ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            ctx.lineWidth = Math.max(4, artSize * 0.025);
+            ctx.lineCap = 'round';
+            const cx = artX + artSize * 0.5;
+            const cy = artY + artSize * 0.5;
+            const s = artSize * 0.19;
+            ctx.beginPath();
+            ctx.moveTo(cx - s * 0.35, cy + s * 0.65);
+            ctx.lineTo(cx - s * 0.35, cy - s * 0.7);
+            ctx.lineTo(cx + s * 0.75, cy - s * 0.95);
+            ctx.lineTo(cx + s * 0.75, cy + s * 0.4);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(cx - s * 0.62, cy + s * 0.68, s * 0.3, s * 0.22, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(cx + s * 0.48, cy + s * 0.42, s * 0.3, s * 0.22, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Title & Artist under art
+          ctx.fillStyle = lightBg ? '#111111' : '#ffffff';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          const titleFontSize = Math.round(H * 0.044);
+          ctx.font = `800 ${titleFontSize}px ${fontFamily}`;
+          const tLines = wrapText(ctx, state.title || 'Untitled Song', artSize);
+          ctx.fillText(tLines[0], artX, artY + artSize + H * 0.038);
+
+          const artistFontSize = Math.round(H * 0.028);
+          ctx.font = `500 ${artistFontSize}px ${fontFamily}`;
+          ctx.fillStyle = lightBg ? 'rgba(0,0,0,0.65)' : 'rgba(255,255,255,0.78)';
+          ctx.fillText(state.artist || 'Unknown Artist', artX, artY + artSize + H * 0.038 + titleFontSize * 1.25);
+
+          // Shift lyric area to the right two-thirds
+          lyricLeft = padX + sideWidth + W * 0.035;
+          lyricWidth = W - lyricLeft - padX;
+          topSafe = H * 0.09;
+        }
+
+        // Top Header Bar
+        if (showTitle && !showSplit) {
+          const headerY = isTV ? H * 0.068 : isSquare ? H * 0.068 : H * 0.068;
+          const btnR = isTV ? H * 0.028 : W * 0.036;
+
+          // Left chevron circle
+          if (state.showIcons) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(0,0,0,0.22)';
+          ctx.beginPath();
+          ctx.arc(padX + btnR, headerY, btnR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+          ctx.lineWidth = Math.max(2.5, btnR * 0.14);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(padX + btnR - btnR * 0.34, headerY - btnR * 0.12);
+          ctx.lineTo(padX + btnR, headerY + btnR * 0.22);
+          ctx.lineTo(padX + btnR + btnR * 0.34, headerY - btnR * 0.12);
+          ctx.stroke();
+          ctx.restore();
+          }
+
+          // Centered Title & Artist
+          const titleSize = Math.round((isTV ? H * 0.028 : isSquare ? W * 0.030 : W * 0.031));
+          const artistSize = Math.round(titleSize * 0.86);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = lightBg ? '#111111' : '#ffffff';
+          ctx.font = `700 ${titleSize}px ${fontFamily}`;
+          ctx.fillText(state.title || 'Untitled Song', W / 2, headerY - artistSize * 0.6);
+
+          ctx.fillStyle = lightBg ? 'rgba(0,0,0,0.68)' : 'rgba(255,255,255,0.82)';
+          ctx.font = `500 ${artistSize}px ${fontFamily}`;
+          ctx.fillText(state.artist || 'Unknown Artist', W / 2, headerY + titleSize * 0.62);
+
+          // Right flag icon
+          if (state.showIcons) {
+          ctx.save();
+          const fx = W - padX - btnR * 0.7;
+          const fy = headerY - btnR * 0.55;
+          const fh = btnR * 1.1;
+          const fw = btnR * 0.78;
+          ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+          ctx.lineWidth = Math.max(2.5, btnR * 0.13);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(fx, fy + fh);
+          ctx.lineTo(fx, fy);
+          ctx.lineTo(fx + fw, fy + fh * 0.06);
+          ctx.lineTo(fx + fw * 0.78, fy + fh * 0.32);
+          ctx.lineTo(fx + fw, fy + fh * 0.56);
+          ctx.lineTo(fx, fy + fh * 0.58);
+          ctx.stroke();
+          ctx.restore();
+          }
+        }
+
+        // ---------- Scrolling Lyrics Layout ----------
+        const baseFontPx = isTV
+          ? H * (showSplit ? 0.058 : 0.066)
+          : isSquare
+            ? W * 0.052
+            : W * 0.056;
+        const fontSize = Math.round(baseFontPx * state.textScale);
+        const lineHeight = fontSize * 1.38;
+        const lineGap = fontSize * 0.42;
+
+        ctx.font = `700 ${fontSize}px ${fontFamily}`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+
+        const activeIndex = getActiveLineIndex(timeVal);
+
+        // Precompute wrapped block heights (cached for smooth mobile performance)
+        const topPad = lineHeight * 0.4;
+        const cacheKey = `${ratioMode}|${W}|${H}|${fontSize}|${Math.round(lyricWidth)}|${state.lyrics.length}|${state.lyrics.map(l => l.text).join('\n')}`;
+        let blocks;
+        if (state._blocksCache && state._blocksCache.key === cacheKey) {
+          blocks = state._blocksCache.blocks;
+        } else {
+          blocks = [];
+          let cursorY = topPad;
+          for (let i = 0; i < state.lyrics.length; i++) {
+            const wrapped = wrapText(ctx, state.lyrics[i].text, lyricWidth);
+            const blockH = wrapped.length * lineHeight;
+            blocks.push({ index: i, wrapped, y: cursorY, h: blockH });
+            cursorY += blockH + lineGap;
+          }
+          state._blocksCache = { key: cacheKey, blocks };
+        }
+
+        // Compute target scroll offset so active line sits nicely in upper-middle third
+        const viewH = H - topSafe - bottomSafe;
+        const anchorOffset = isTV ? viewH * 0.30 : viewH * 0.28;
+        let targetScroll = 0;
+        if (activeIndex >= 0 && blocks[activeIndex]) {
+          targetScroll = Math.max(0, blocks[activeIndex].y - anchorOffset);
+        }
+
+        // Frame-rate independent smooth scrolling (silky smooth at 15, 20, 24, or 30 fps!)
+        const nowMs = performance.now();
+        const dtSec = state._fixedDt ? state._fixedDt : state._lastFrameMs ? Math.min(0.1, Math.max(0.008, (nowMs - state._lastFrameMs) / 1000)) : 0.04;
+        state._lastFrameMs = nowMs;
+        if (!state.scrollInitialized) {
+          state.smoothScrollY = targetScroll;
+          state.scrollInitialized = true;
+        } else {
+          const factor = 1 - Math.exp(-dtSec * 8.5);
+          state.smoothScrollY += (targetScroll - state.smoothScrollY) * factor;
+          if (Math.abs(targetScroll - state.smoothScrollY) < 0.5) {
+            state.smoothScrollY = targetScroll;
+          }
+        }
+
+        const drawScrollY = state.smoothScrollY;
+
+        const style = state.lyricStyle;
+        const view = {
+          t: timeVal, active: activeIndex, blocks, scroll: drawScrollY, topPad,
+          left: lyricLeft, width: lyricWidth, top: topSafe, height: viewH,
+          fontSize, lineHeight, fontFamily, font: `700 ${fontSize}px ${fontFamily}`,
+          noArt: isTV && !state.tvSplit,
+          ink: style === 'soft' || !lightBg ? '#ffffff' : '#000000'
+        };
+        if (style === 'oneline' || style === 'typewriter' || style === 'cover') drawStaticStyle(ctx, view);
+        else if (style === 'soft' || style === 'karaoke') drawScrollingStyle(ctx, view);
+        else {
+        // Classic: clip lyrics region with smooth top/bottom fade
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(lyricLeft - 10, topSafe, lyricWidth + 20, viewH);
+        ctx.clip();
+
+        // Edge fades live in the text colour, so nothing is painted over the background
+        const topFadeStrength = Math.max(0, Math.min(1, (drawScrollY - topPad * 0.5) / (lineHeight * 1.1)));
+        const faded = (color) => {
+          const rgba = color[0] === '#'
+            ? [...Object.values(hexToRgb(color)), 1]
+            : color.match(/[\d.]+/g).map(Number);
+          const [r, g, bl, a] = rgba;
+          const at = (k) => `rgba(${r},${g},${bl},${(a * k).toFixed(3)})`;
+          const grad = ctx.createLinearGradient(0, topSafe, 0, topSafe + viewH);
+          grad.addColorStop(0, at(1 - topFadeStrength));
+          grad.addColorStop(0.11, at(1));
+          grad.addColorStop(0.72, at(1));
+          grad.addColorStop(1, at(0));
+          return grad;
+        };
+
+        for (let i = 0; i < blocks.length; i++) {
+          const b = blocks[i];
+          const drawY = topSafe + b.y - drawScrollY;
+          if (drawY + b.h < topSafe - lineHeight || drawY > topSafe + viewH + lineHeight) continue;
+
+          // Color logic: Classic (past + current white, upcoming dark) OR Active-only
+          let color;
+          if (state.classicHighlight) {
+            if (activeIndex === -1) {
+              color = lightBg ? 'rgba(0,0,0,0.72)' : 'rgba(15,15,18,0.82)';
+            } else if (i <= activeIndex) {
+              color = lightBg ? '#000000' : '#ffffff';
+            } else {
+              color = lightBg ? 'rgba(0,0,0,0.38)' : 'rgba(12,12,15,0.82)';
+            }
+          } else {
+            if (i === activeIndex) {
+              color = '#ffffff';
+            } else if (i < activeIndex) {
+              color = 'rgba(255,255,255,0.52)';
+            } else {
+              color = 'rgba(12,12,15,0.68)';
+            }
+          }
+
+          ctx.save();
+          ctx.fillStyle = faded(color);
+          for (let j = 0; j < b.wrapped.length; j++) {
+            ctx.fillText(b.wrapped[j], lyricLeft, drawY + j * lineHeight);
+          }
+          ctx.restore();
+        }
+        ctx.restore();
+        }
+
+        // ---------- Bottom Player Bar ----------
+        if (state.showControls) {
+          const barLeft = isTV ? padX : W * 0.075;
+          const barRight = W - barLeft;
+          const barWidth = barRight - barLeft;
+          const barY = isTV ? H * (titleAtBottom ? 0.805 : 0.905) : isSquare ? H * 0.875 : H * 0.865;
+          const trackH = isTV ? Math.max(6, H * 0.008) : Math.max(6, H * 0.0052);
+          const progress = state.duration > 0 ? Math.max(0, Math.min(1, timeVal / state.duration)) : 0;
+
+          // Track background
+          ctx.fillStyle = 'rgba(255,255,255,0.28)';
+          drawRoundedRect(ctx, barLeft, barY - trackH / 2, barWidth, trackH, trackH / 2);
+          ctx.fill();
+
+          // Progress fill
+          const fillW = Math.max(trackH, barWidth * progress);
+          ctx.fillStyle = '#ffffff';
+          drawRoundedRect(ctx, barLeft, barY - trackH / 2, fillW, trackH, trackH / 2);
+          ctx.fill();
+
+          // White circular thumb
+          const thumbR = trackH * 1.9;
+          ctx.beginPath();
+          ctx.arc(barLeft + barWidth * progress, barY, thumbR, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+
+          // Elapsed & remaining times
+          const timeSize = Math.round(isTV ? H * 0.021 : W * 0.025);
+          ctx.font = `500 ${timeSize}px ${fontFamily}`;
+          ctx.fillStyle = 'rgba(255,255,255,0.78)';
+          ctx.textBaseline = 'top';
+          ctx.textAlign = 'left';
+          ctx.fillText(formatTime(timeVal), barLeft, barY + thumbR + timeSize * 0.38);
+
+          ctx.textAlign = 'right';
+          const rem = Math.max(0, state.duration - timeVal);
+          ctx.fillText(`-${formatTime(rem)}`, barRight, barY + thumbR + timeSize * 0.38);
+
+          // Center white circular Play/Pause button (matches screenshot on mobile & square)
+          if (!isTV) {
+            const btnCenterY = isSquare ? H * 0.935 : H * 0.922;
+            const playR = isSquare ? W * 0.048 : W * 0.072;
+            ctx.beginPath();
+            ctx.arc(W / 2, btnCenterY, playR, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+
+            ctx.fillStyle = bgHex;
+            if (state.isPlaying || state.isExporting) {
+              const bw = playR * 0.22;
+              const bh = playR * 0.62;
+              const gap = playR * 0.16;
+              drawRoundedRect(ctx, W / 2 - gap - bw, btnCenterY - bh / 2, bw, bh, bw * 0.35);
+              ctx.fill();
+              drawRoundedRect(ctx, W / 2 + gap, btnCenterY - bh / 2, bw, bh, bw * 0.35);
+              ctx.fill();
+            } else {
+              const ts = playR * 0.48;
+              ctx.beginPath();
+              ctx.moveTo(W / 2 - ts * 0.55, btnCenterY - ts * 0.72);
+              ctx.lineTo(W / 2 + ts * 0.85, btnCenterY);
+              ctx.lineTo(W / 2 - ts * 0.55, btnCenterY + ts * 0.72);
+              ctx.closePath();
+              ctx.fill();
+            }
+
+            // Bottom-left microphone icon
+            if (state.showIcons) {
+            ctx.save();
+            const mx = barLeft + playR * 0.4;
+            const my = btnCenterY;
+            const ms = playR * 0.36;
+            ctx.translate(mx, my);
+            ctx.rotate(Math.PI / 4);
+            ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+            ctx.lineWidth = Math.max(2.5, playR * 0.075);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.arc(0, -ms * 0.45, ms * 0.45, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(-ms * 0.28, 0);
+            ctx.lineTo(-ms * 0.18, ms * 0.9);
+            ctx.lineTo(ms * 0.18, ms * 0.9);
+            ctx.lineTo(ms * 0.28, 0);
+            ctx.stroke();
+            ctx.restore();
+            }
+          }
+        }
+
+        if (titleAtBottom) {
+          const titleSize = Math.round(H * 0.048);
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.fillStyle = lightBg ? '#111111' : '#ffffff';
+          ctx.font = `800 ${titleSize}px ${fontFamily}`;
+          ctx.fillText(state.title || 'Untitled Song', padX, H * 0.875, W - padX * 2);
+          ctx.fillStyle = lightBg ? 'rgba(0,0,0,0.65)' : 'rgba(255,255,255,0.78)';
+          ctx.font = `500 ${Math.round(H * 0.029)}px ${fontFamily}`;
+          ctx.fillText(state.artist || 'Unknown Artist', padX, H * 0.875 + titleSize * 1.22, W - padX * 2);
+        }
+
+        ctx.restore();
+      }
+
+      // ---------- UI Builders & Sync ----------
+      function buildSwatches() {
+        swatchGrid.innerHTML = '';
+        COLOR_PRESETS.forEach(p => {
+          const btn = document.createElement('button');
+          btn.className = 'swatch' + (state.bgColor.toLowerCase() === p.hex.toLowerCase() ? ' active' : '');
+          btn.style.background = p.hex;
+          btn.title = p.name;
+          btn.addEventListener('click', () => {
+            state.bgColor = p.hex;
+            updateSwatchActive();
+          });
+          swatchGrid.appendChild(btn);
+        });
+        const wrap = document.createElement('div');
+        wrap.className = 'color-picker-wrap';
+        wrap.title = 'Custom color';
+        const picker = document.createElement('input');
+        picker.type = 'color';
+        picker.id = 'customColorPicker';
+        picker.value = state.bgColor;
+        picker.addEventListener('input', (e) => {
+          state.bgColor = e.target.value;
+          updateSwatchActive();
+        });
+        wrap.appendChild(picker);
+        swatchGrid.appendChild(wrap);
+      }
+
+      function updateSwatchActive() {
+        const btns = swatchGrid.querySelectorAll('.swatch');
+        btns.forEach((b, i) => {
+          b.classList.toggle('active', COLOR_PRESETS[i].hex.toLowerCase() === state.bgColor.toLowerCase());
+        });
+        const picker = el('customColorPicker');
+        if (picker) picker.value = state.bgColor;
+      }
+
+      function updateRatio(newRatio) {
+        if (!RATIO_MAP[newRatio]) return;
+        state.ratio = newRatio;
+        const rInfo = RATIO_MAP[newRatio];
+        previewCanvas.width = rInfo.w1080;
+        previewCanvas.height = rInfo.h1080;
+        canvasFrame.classList.toggle('tv-frame', newRatio === '16:9');
+        stageDimInfo.textContent = `${rInfo.w1080} × ${rInfo.h1080}`;
+        state.scrollInitialized = false;
+
+        document.querySelectorAll('[data-ratio]').forEach(node => {
+          node.classList.toggle('active', node.dataset.ratio === newRatio);
+        });
+        if (fullscreenOverlay.classList.contains('active')) {
+          fsCanvas.width = rInfo.w1080;
+          fsCanvas.height = rInfo.h1080;
+        }
+      }
+
+      function syncTextareaFromState() {
+        lyricsTextarea.value = state.lyrics.map(l => l.text).join('\n');
+      }
+
+      function renderLyricList() {
+        const activeIdx = getActiveLineIndex(state.currentTime);
+        lyricList.innerHTML = '';
+
+        state.lyrics.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'lyric-item';
+          if (idx === activeIdx) row.classList.add('active');
+          else if (idx === state.syncCursor) row.classList.add('next-sync');
+
+          const timeBtn = document.createElement('button');
+          timeBtn.className = 'lyric-time-btn';
+          timeBtn.textContent = formatTimePrecise(item.time);
+          timeBtn.title = 'Click to jump here';
+          timeBtn.addEventListener('click', () => seekTo(item.time));
+
+          const textSpan = document.createElement('span');
+          textSpan.className = 'lyric-text-preview';
+          textSpan.textContent = item.text;
+          textSpan.title = 'Click to set sync pointer here';
+          textSpan.addEventListener('click', () => {
+            state.syncCursor = idx;
+            updateSyncBanner();
+            renderLyricList();
+          });
+
+          const nudgeGroup = document.createElement('div');
+          nudgeGroup.className = 'nudge-group';
+
+          const minusBtn = document.createElement('button');
+          minusBtn.className = 'nudge-btn';
+          minusBtn.textContent = '−';
+          minusBtn.title = 'Earlier by 0.2s';
+          minusBtn.addEventListener('click', () => {
+            item.time = Math.max(0, +(item.time - 0.2).toFixed(2));
+            renderLyricList();
+          });
+
+          const plusBtn = document.createElement('button');
+          plusBtn.className = 'nudge-btn';
+          plusBtn.textContent = '+';
+          plusBtn.title = 'Later by 0.2s';
+          plusBtn.addEventListener('click', () => {
+            item.time = Math.min(state.duration, +(item.time + 0.2).toFixed(2));
+            renderLyricList();
+          });
+
+          nudgeGroup.appendChild(minusBtn);
+          nudgeGroup.appendChild(plusBtn);
+          row.appendChild(timeBtn);
+          row.appendChild(textSpan);
+          row.appendChild(nudgeGroup);
+          lyricList.appendChild(row);
+        });
+        updateSyncBanner();
+      }
+
+      function updateSyncBanner() {
+        if (state.lyrics.length === 0) {
+          syncStatusText.textContent = 'No lyrics yet';
+          syncNextLineText.textContent = 'Paste lyrics above and click Apply Lines';
+          return;
+        }
+        if (state.syncCursor >= state.lyrics.length) {
+          syncStatusText.textContent = 'All lines synced!';
+          syncNextLineText.textContent = 'Click ↺ to start over from line 1';
+        } else {
+          syncStatusText.textContent = `Line ${state.syncCursor + 1} of ${state.lyrics.length} • next timestamp`;
+          syncNextLineText.textContent = `"${state.lyrics[state.syncCursor].text}"`;
+        }
+      }
+
+      function stampCurrentLine() {
+        if (state.lyrics.length === 0) return;
+        if (state.syncCursor >= state.lyrics.length) {
+          state.syncCursor = 0;
+        }
+        state.lyrics[state.syncCursor].time = +state.currentTime.toFixed(2);
+        const stampedIdx = state.syncCursor;
+        state.syncCursor = Math.min(state.lyrics.length, state.syncCursor + 1);
+        renderLyricList();
+        const items = lyricList.querySelectorAll('.lyric-item');
+        if (items[stampedIdx]) {
+          items[stampedIdx].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+        showToast(`Synced line ${stampedIdx + 1} at ${formatTimePrecise(state.lyrics[stampedIdx].time)}`);
+      }
+
+      function seekTo(sec) {
+        const clamped = Math.max(0, Math.min(state.duration || 60, sec));
+        state.currentTime = clamped;
+        if (state.hasAudio) {
+          audioEl.currentTime = clamped;
+        }
+        updateTransportUI();
+      }
+
+      function updateTransportUI() {
+        scrubber.max = String(Math.max(1, state.duration));
+        scrubber.value = String(state.currentTime);
+        elapsedLabel.textContent = formatTime(state.currentTime);
+        remainingLabel.textContent = `-${formatTime(Math.max(0, state.duration - state.currentTime))}`;
+        playIcon.style.display = state.isPlaying ? 'none' : 'block';
+        pauseIcon.style.display = state.isPlaying ? 'block' : 'none';
+
+        const active = getActiveLineIndex(state.currentTime);
+        if (active !== state.lastActiveIndex) {
+          state.lastActiveIndex = active;
+          const rows = lyricList.querySelectorAll('.lyric-item');
+          rows.forEach((r, i) => {
+            r.classList.toggle('active', i === active);
+            r.classList.toggle('next-sync', i !== active && i === state.syncCursor);
+          });
+        }
+      }
+
+      function togglePlay() {
+        if (state.isExporting) {
+          showToast('Export is running silently — use Cancel Export to stop.');
+          return;
+        }
+        ensureAudioContext();
+        if (state.isPlaying) {
+          state.isPlaying = false;
+          if (state.hasAudio) audioEl.pause();
+          demoTimerLast = null;
+        } else {
+          if (state.currentTime >= state.duration - 0.1) {
+            seekTo(0);
+          }
+          state.isPlaying = true;
+          if (state.hasAudio) {
+            audioEl.currentTime = state.currentTime;
+            audioEl.play().catch(() => {
+              showToast('Tap play again to start audio');
+            });
+          } else {
+            demoTimerLast = performance.now();
+          }
+        }
+        updateTransportUI();
+      }
+
+      // ---------- Animation Loop ----------
+      function tick(now) {
+        if (!state.isExporting) {
+          if (state.isPlaying) {
+            if (state.hasAudio) {
+              state.currentTime = audioEl.currentTime;
+              if (audioEl.ended) {
+                state.isPlaying = false;
+                state.currentTime = state.duration;
+              }
+            } else {
+              if (demoTimerLast == null) demoTimerLast = now;
+              const dt = (now - demoTimerLast) / 1000;
+              demoTimerLast = now;
+              state.currentTime += dt;
+              if (state.currentTime >= state.duration) {
+                state.currentTime = 0;
+                state.scrollInitialized = false;
+              }
+            }
+            updateTransportUI();
+          }
+          renderFrame(pCtx, previewCanvas.width, previewCanvas.height, state.currentTime, state.ratio);
+          if (fullscreenOverlay.classList.contains('active')) {
+            renderFrame(fsCtx, fsCanvas.width, fsCanvas.height, state.currentTime, state.ratio);
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+
+      // ---------- Audio & Cover Uploads ----------
+      audioInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        loadAudioFile(file);
+      });
+
+      function loadAudioFile(file) {
+        if (state.audioUrl) URL.revokeObjectURL(state.audioUrl);
+        state.audioUrl = URL.createObjectURL(file);
+        state.audioFileName = file.name;
+        state.audioFile = file;
+        state.hasAudio = true;
+        audioEl.src = state.audioUrl;
+        audioEl.load();
+        audioFileName.textContent = file.name;
+        audioStatusBadge.textContent = 'Song Loaded';
+        audioStatusBadge.style.color = '#4ade80';
+
+        // Guess title from filename if still default
+        if (state.title === 'Kampala Nights') {
+          const cleanName = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+          state.title = cleanName;
+          songTitleInput.value = cleanName;
+        }
+        showToast('Audio loaded offline!');
+      }
+
+      audioEl.addEventListener('loadedmetadata', () => {
+        if (audioEl.duration && isFinite(audioEl.duration)) {
+          state.duration = audioEl.duration;
+          state.currentTime = 0;
+          state.scrollInitialized = false;
+          updateTransportUI();
+        }
+      });
+
+      coverInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            state.coverImg = img;
+            coverFileName.textContent = file.name;
+            coverThumbWrap.innerHTML = '';
+            const thumb = document.createElement('img');
+            thumb.src = reader.result;
+            thumb.className = 'cover-preview-thumb';
+            coverThumbWrap.replaceWith(thumb);
+            thumb.id = 'coverThumbWrap';
+
+            const extracted = extractMutedColor(img);
+            state.bgColor = extracted;
+            updateSwatchActive();
+            showToast('Cover art loaded & background color matched!');
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // ---------- LRC / SRT / JSON Import & Export ----------
+      function parseLrc(text) {
+        const lines = text.split(/\r?\n/);
+        const parsed = [];
+        const re = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\](.*)/;
+        for (const raw of lines) {
+          const m = raw.match(re);
+          if (m) {
+            const min = parseInt(m[1], 10);
+            const sec = parseInt(m[2], 10);
+            const frac = m[3] ? parseInt(m[3].padEnd(3, '0'), 10) / 1000 : 0;
+            const txt = m[4].trim();
+            if (txt) parsed.push({ time: +(min * 60 + sec + frac).toFixed(2), text: txt });
+          }
+        }
+        return parsed.sort((a, b) => a.time - b.time);
+      }
+
+      el('loadProjectInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const content = String(reader.result || '');
+          if (file.name.toLowerCase().endsWith('.lrc')) {
+            const parsed = parseLrc(content);
+            if (parsed.length) {
+              state.lyrics = parsed;
+              state.syncCursor = 0;
+              syncTextareaFromState();
+              renderLyricList();
+              showToast(`Imported ${parsed.length} synced lines from .LRC`);
+            } else {
+              showToast('No timestamps found in .LRC file');
+            }
+          } else {
+            try {
+              const data = JSON.parse(content);
+              if (data.title) { state.title = data.title; songTitleInput.value = data.title; }
+              if (data.artist) { state.artist = data.artist; artistInput.value = data.artist; }
+              if (data.lyricStyle) { state.lyricStyle = data.lyricStyle; el('styleSelect').value = data.lyricStyle; }
+              if (data.bgColor) { state.bgColor = data.bgColor; updateSwatchActive(); }
+              if (data.ratio) updateRatio(data.ratio);
+              if (Array.isArray(data.lyrics) && data.lyrics.length) {
+                state.lyrics = data.lyrics;
+                syncTextareaFromState();
+                renderLyricList();
+              }
+              showToast('Project loaded!');
+            } catch {
+              showToast('Could not read project JSON');
+            }
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      el('saveProjectBtn').addEventListener('click', () => {
+        const payload = {
+          title: state.title,
+          artist: state.artist,
+          bgColor: state.bgColor,
+          lyricStyle: state.lyricStyle,
+          ratio: state.ratio,
+          textScale: state.textScale,
+          classicHighlight: state.classicHighlight,
+          lyrics: state.lyrics
+        };
+        downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), `${slugify(state.title)}-chorus.json`);
+        showToast('Project saved as JSON');
+      });
+
+      function triggerLrcExport() {
+        const lines = [
+          `[ti:${state.title}]`,
+          `[ar:${state.artist}]`,
+          ...state.lyrics.map(l => `[${formatLrcTime(l.time)}]${l.text}`)
+        ];
+        downloadBlob(new Blob([lines.join('\n')], { type: 'text/plain' }), `${slugify(state.title)}.lrc`);
+        showToast('Exported .LRC synced lyrics');
+      }
+      el('quickExportLrcBtn').addEventListener('click', triggerLrcExport);
+      el('exportLrcBtn').addEventListener('click', triggerLrcExport);
+
+      el('exportSrtBtn').addEventListener('click', () => {
+        const blocks = state.lyrics.map((l, i) => {
+          const end = i < state.lyrics.length - 1 ? state.lyrics[i + 1].time : Math.max(l.time + 3, state.duration);
+          return `${i + 1}\n${formatSrtTime(l.time)} --> ${formatSrtTime(end)}\n${l.text}`;
+        });
+        downloadBlob(new Blob([blocks.join('\n\n')], { type: 'text/plain' }), `${slugify(state.title)}.srt`);
+        showToast('Exported .SRT subtitles');
+      });
+
+      el('exportPngBtn').addEventListener('click', () => {
+        previewCanvas.toBlob((blob) => {
+          if (blob) {
+            downloadBlob(blob, `${slugify(state.title)}-${state.ratio.replace(':', 'x')}.png`);
+            showToast('Saved current frame as PNG');
+          }
+        }, 'image/png');
+      });
+
+      // ---------- Minimal MP4 writer (moov at the front, exact duration, seekable) ----------
+      const textBytes = (s) => Uint8Array.from(s, c => c.charCodeAt(0));
+      function joinBytes(parts) {
+        const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+        let o = 0;
+        for (const p of parts) { out.set(p, o); o += p.length; }
+        return out;
+      }
+      const u16 = (v) => new Uint8Array([v >>> 8 & 255, v & 255]);
+      const u32 = (...vals) => {
+        const out = new Uint8Array(vals.length * 4);
+        const view = new DataView(out.buffer);
+        vals.forEach((v, i) => view.setUint32(i * 4, v >>> 0));
+        return out;
+      };
+      const mp4Box = (type, ...parts) => {
+        const body = joinBytes(parts);
+        return joinBytes([u32(body.length + 8), textBytes(type), body]);
+      };
+      const fullBox = (type, version, flags, ...parts) => mp4Box(type, u32(version * 0x1000000 + flags), ...parts);
+      const MATRIX = u32(0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000);
+
+      function runLength(values) {
+        const runs = [];
+        for (const v of values) {
+          const last = runs[runs.length - 1];
+          if (last && last[1] === v) last[0]++;
+          else runs.push([1, v]);
+        }
+        return runs;
+      }
+
+      // Encoded data is parked in Blobs (about 1 second each) so the JS heap stays small
+      function createMp4Writer() {
+        const tracks = [];
+        const chunks = [];
+        function flushTrack(t) {
+          if (!t.pending.length) return;
+          chunks.push({ track: t, blob: new Blob(t.pending), count: t.pending.length });
+          t.pending = [];
+          t.pendingDur = 0;
+        }
+        return {
+          addTrack(info) {
+            const t = { ...info, id: tracks.length + 1, samples: [], pending: [], pendingDur: 0 };
+            tracks.push(t);
+            return t;
+          },
+          addSample(t, data, dur, key, cto = 0) {
+            t.samples.push({ size: data.byteLength, dur, key, cto });
+            t.pending.push(data);
+            t.pendingDur += dur;
+            if (t.pendingDur >= t.timescale) flushTrack(t);
+          },
+          finalize() {
+            tracks.forEach(flushTrack);
+            const ftyp = mp4Box('ftyp', textBytes('isom'), u32(512), textBytes('isomiso2mp41'));
+            const dataSize = chunks.reduce((n, c) => n + c.blob.size, 0);
+            if (dataSize > 4e9) throw new Error('Video is too large for this writer');
+
+            const buildMoov = (dataStart) => {
+              let offset = dataStart;
+              const offsets = new Map(tracks.map(t => [t, []]));
+              for (const c of chunks) {
+                offsets.get(c.track).push({ offset, count: c.count });
+                offset += c.blob.size;
+              }
+              let movieDur = 0;
+              const traks = tracks.filter(t => t.samples.length).map(t => {
+                const mediaDur = t.samples.reduce((n, s) => n + s.dur, 0);
+                const dur = Math.round(mediaDur / t.timescale * 1000);
+                movieDur = Math.max(movieDur, dur);
+                const isVideo = t.type === 'video';
+                const tableOf = (runs) => u32(...runs.flat());
+                const list = offsets.get(t);
+
+                const stsc = [];
+                list.forEach((c, i) => {
+                  if (!stsc.length || stsc[stsc.length - 1][1] !== c.count) stsc.push([i + 1, c.count, 1]);
+                });
+                const stts = runLength(t.samples.map(s => s.dur));
+                const tables = [
+                  t.stsd,
+                  fullBox('stts', 0, 0, u32(stts.length), tableOf(stts))
+                ];
+                if (t.samples.some(s => s.cto)) {
+                  const ctts = runLength(t.samples.map(s => s.cto));
+                  tables.push(fullBox('ctts', 1, 0, u32(ctts.length), tableOf(ctts)));
+                }
+                if (t.samples.some(s => !s.key)) {
+                  const keys = [];
+                  t.samples.forEach((s, i) => { if (s.key) keys.push(i + 1); });
+                  tables.push(fullBox('stss', 0, 0, u32(keys.length), u32(...keys)));
+                }
+                tables.push(
+                  fullBox('stsc', 0, 0, u32(stsc.length), tableOf(stsc)),
+                  fullBox('stsz', 0, 0, u32(0, t.samples.length), u32(...t.samples.map(s => s.size))),
+                  fullBox('stco', 0, 0, u32(list.length), u32(...list.map(c => c.offset)))
+                );
+
+                const tkhd = fullBox('tkhd', 0, 3,
+                  u32(0, 0, t.id, 0, dur, 0, 0),
+                  u16(0), u16(0), u16(isVideo ? 0 : 0x100), u16(0), MATRIX,
+                  u32((t.width || 0) * 65536, (t.height || 0) * 65536));
+                const hdlr = fullBox('hdlr', 0, 0, u32(0), textBytes(isVideo ? 'vide' : 'soun'),
+                  u32(0, 0, 0), textBytes('Chorus\0'));
+                const header = isVideo
+                  ? fullBox('vmhd', 0, 1, u32(0, 0))
+                  : fullBox('smhd', 0, 0, u32(0));
+                const dinf = mp4Box('dinf', fullBox('dref', 0, 0, u32(1), fullBox('url ', 0, 1)));
+                return mp4Box('trak', tkhd,
+                  mp4Box('mdia',
+                    fullBox('mdhd', 0, 0, u32(0, 0, t.timescale, mediaDur), u16(0x55c4), u16(0)),
+                    hdlr,
+                    mp4Box('minf', header, dinf, mp4Box('stbl', ...tables))));
+              });
+              const mvhd = fullBox('mvhd', 0, 0, u32(0, 0, 1000, movieDur, 0x10000),
+                u16(0x100), u16(0), u32(0, 0), MATRIX, u32(0, 0, 0, 0, 0, 0, tracks.length + 1));
+              return mp4Box('moov', mvhd, ...traks);
+            };
+
+            // First pass measures moov, second pass writes the real file offsets
+            const moovSize = buildMoov(0).length;
+            const moov = buildMoov(ftyp.length + moovSize + 8);
+            return new Blob([ftyp, moov, u32(dataSize + 8), textBytes('mdat'), ...chunks.map(c => c.blob)], { type: 'video/mp4' });
+          }
+        };
+      }
+
+      // MediaRecorder writes "fragmented" MP4 that Android Gallery mis-times; rewrite it as a normal MP4
+      async function defragmentMp4(blob) {
+        const buf = await blob.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        const view = new DataView(buf);
+        const typeAt = (p) => String.fromCharCode(bytes[p], bytes[p + 1], bytes[p + 2], bytes[p + 3]);
+        const children = (start, end) => {
+          const list = [];
+          let p = start;
+          while (p + 8 <= end) {
+            let size = view.getUint32(p);
+            let head = 8;
+            if (size === 1) { size = Number(view.getBigUint64(p + 8)); head = 16; }
+            else if (size === 0) size = end - p;
+            if (size < head || p + size > end) break;
+            list.push({ type: typeAt(p + 4), start: p, body: p + head, end: p + size });
+            p += size;
+          }
+          return list;
+        };
+        const find = (box, type) => box && children(box.body, box.end).find(b => b.type === type);
+        const top = children(0, bytes.length);
+        const moov = top.find(b => b.type === 'moov');
+        if (!moov || !top.some(b => b.type === 'moof')) return blob;
+
+        const writer = createMp4Writer();
+        const byId = new Map();
+        const defaults = new Map();
+        for (const trex of children(moov.body, moov.end).filter(b => b.type === 'mvex').flatMap(m => children(m.body, m.end))) {
+          if (trex.type !== 'trex') continue;
+          const p = trex.body;
+          defaults.set(view.getUint32(p + 4), { dur: view.getUint32(p + 12), size: view.getUint32(p + 16), flags: view.getUint32(p + 20) });
+        }
+        for (const trak of children(moov.body, moov.end).filter(b => b.type === 'trak')) {
+          const tkhd = find(trak, 'tkhd');
+          const mdia = find(trak, 'mdia');
+          const mdhd = find(mdia, 'mdhd');
+          const hdlr = find(mdia, 'hdlr');
+          const stsd = find(find(find(mdia, 'minf'), 'stbl'), 'stsd');
+          const v1 = bytes[tkhd.body] === 1;
+          const id = view.getUint32(tkhd.body + (v1 ? 20 : 12));
+          byId.set(id, {
+            track: writer.addTrack({
+              type: typeAt(hdlr.body + 8) === 'vide' ? 'video' : 'audio',
+              timescale: view.getUint32(mdhd.body + (bytes[mdhd.body] === 1 ? 20 : 12)),
+              width: view.getUint32(tkhd.end - 8) / 65536,
+              height: view.getUint32(tkhd.end - 4) / 65536,
+              stsd: bytes.slice(stsd.start, stsd.end)
+            }),
+            samples: [],
+            nextDts: 0
+          });
+        }
+
+        for (const moof of top.filter(b => b.type === 'moof')) {
+          let previousEnd = moof.start;
+          for (const traf of children(moof.body, moof.end).filter(b => b.type === 'traf')) {
+            const tfhd = find(traf, 'tfhd');
+            const tfhdFlags = view.getUint32(tfhd.body) & 0xffffff;
+            const id = view.getUint32(tfhd.body + 4);
+            const state_ = byId.get(id);
+            if (!state_) continue;
+            const def = { ...(defaults.get(id) || { dur: 0, size: 0, flags: 0 }) };
+            let p = tfhd.body + 8;
+            let base = (tfhdFlags & 0x020000) ? moof.start : previousEnd;
+            if (tfhdFlags & 0x1) { base = Number(view.getBigUint64(p)); p += 8; }
+            if (tfhdFlags & 0x2) p += 4;
+            if (tfhdFlags & 0x8) { def.dur = view.getUint32(p); p += 4; }
+            if (tfhdFlags & 0x10) { def.size = view.getUint32(p); p += 4; }
+            if (tfhdFlags & 0x20) def.flags = view.getUint32(p);
+
+            const tfdt = find(traf, 'tfdt');
+            let dts = state_.nextDts;
+            if (tfdt) {
+              dts = bytes[tfdt.body] === 1 ? Number(view.getBigUint64(tfdt.body + 4)) : view.getUint32(tfdt.body + 4);
+              // Keep real timing: stretch the previous sample to meet this fragment
+              const last = state_.samples[state_.samples.length - 1];
+              if (last && dts > last.dts) last.dur = dts - last.dts;
+            }
+
+            let dataPos = base;
+            for (const trun of children(traf.body, traf.end).filter(b => b.type === 'trun')) {
+              const flags = view.getUint32(trun.body) & 0xffffff;
+              const count = view.getUint32(trun.body + 4);
+              let q = trun.body + 8;
+              if (flags & 0x1) { dataPos = base + view.getInt32(q); q += 4; }
+              let firstFlags = null;
+              if (flags & 0x4) { firstFlags = view.getUint32(q); q += 4; }
+              for (let i = 0; i < count; i++) {
+                let dur = def.dur, size = def.size, sf = (i === 0 && firstFlags !== null) ? firstFlags : def.flags, cto = 0;
+                if (flags & 0x100) { dur = view.getUint32(q); q += 4; }
+                if (flags & 0x200) { size = view.getUint32(q); q += 4; }
+                if (flags & 0x400) { sf = view.getUint32(q); q += 4; }
+                if (flags & 0x800) { cto = view.getInt32(q); q += 4; }
+                state_.samples.push({ dts, dur, cto, key: !(sf & 0x10000), start: dataPos, size });
+                dts += dur;
+                dataPos += size;
+              }
+            }
+            state_.nextDts = dts;
+            previousEnd = dataPos;
+          }
+        }
+
+        // Interleave by time, one second at a time
+        const queue = [];
+        for (const s of byId.values()) {
+          for (const sample of s.samples) queue.push({ track: s.track, sample, t: sample.dts / s.track.timescale });
+        }
+        queue.sort((a, b) => a.t - b.t);
+        for (const { track, sample } of queue) {
+          writer.addSample(track, bytes.subarray(sample.start, sample.start + sample.size), sample.dur, sample.key, sample.cto);
+        }
+        return writer.finalize();
+      }
+
+      // ---------- Frame-by-frame export (WebCodecs): no real-time pressure, no dropped frames ----------
+      async function pickEncoders(width, height, fps, bitrate, channels) {
+        if (typeof VideoEncoder === 'undefined' || typeof AudioEncoder === 'undefined') return null;
+        let video = null;
+        search:
+        for (const hardwareAcceleration of ['prefer-hardware', 'no-preference']) {
+          for (const codec of ['avc1.640028', 'avc1.4D0028', 'avc1.42E028']) {
+            const config = { codec, width, height, bitrate, framerate: fps, hardwareAcceleration, avc: { format: 'avc' } };
+            try {
+              if ((await VideoEncoder.isConfigSupported(config)).supported) { video = config; break search; }
+            } catch {}
+          }
+        }
+        if (!video) return null;
+        if (!channels) return { video, audio: null };
+        for (const codec of ['mp4a.40.2', 'opus']) {
+          const config = { codec, sampleRate: 48000, numberOfChannels: channels, bitrate: 128000 };
+          try {
+            if ((await AudioEncoder.isConfigSupported(config)).supported) return { video, audio: config };
+          } catch {}
+        }
+        return null;
+      }
+
+      function videoStsd(width, height, avcC) {
+        return fullBox('stsd', 0, 0, u32(1), mp4Box('avc1',
+          new Uint8Array(6), u16(1), new Uint8Array(16), u16(width), u16(height),
+          u32(0x480000, 0x480000, 0), u16(1), new Uint8Array(32), u16(24), u16(0xffff),
+          mp4Box('avcC', avcC)));
+      }
+
+      function audioStsd(codec, channels, description) {
+        const entry = [new Uint8Array(6), u16(1), u32(0, 0), u16(channels), u16(16), u32(0, 48000 * 65536)];
+        let type, extra;
+        if (codec === 'opus') {
+          type = 'Opus';
+          extra = mp4Box('dOps', new Uint8Array([0, channels]), u16(312), u32(48000), u16(0), new Uint8Array([0]));
+        } else {
+          type = 'mp4a';
+          const asc = description || new Uint8Array([0x11, channels === 1 ? 0x88 : 0x90]);
+          const desc = (tag, ...parts) => {
+            const body = joinBytes(parts);
+            return joinBytes([new Uint8Array([tag, body.length]), body]);
+          };
+          extra = fullBox('esds', 0, 0, desc(3, u16(0), new Uint8Array([0]),
+            desc(4, new Uint8Array([0x40, 0x15, 0, 0, 0]), u32(128000, 128000), desc(5, asc)),
+            desc(6, new Uint8Array([2]))));
+        }
+        return fullBox('stsd', 0, 0, u32(1), mp4Box(type, ...entry, extra));
+      }
+
+      const copyBytes = (chunk) => {
+        const data = new Uint8Array(chunk.byteLength);
+        chunk.copyTo(data);
+        return data;
+      };
+      const toBytes = (d) => d && new Uint8Array(ArrayBuffer.isView(d) ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d.slice(0));
+      const yieldToUi = () => new Promise(resolve => {
+        const ch = new MessageChannel();
+        ch.port1.onmessage = () => { ch.port1.close(); resolve(); };
+        ch.port2.postMessage(0);
+      });
+      async function drain(encoder, limit) {
+        while (encoder.state === 'configured' && encoder.encodeQueueSize > limit) {
+          await new Promise(resolve => {
+            const done = () => { clearTimeout(timer); encoder.removeEventListener('dequeue', done); resolve(); };
+            const timer = setTimeout(done, 100);
+            encoder.addEventListener('dequeue', done);
+          });
+        }
+      }
+
+      function setExportProgress(fraction) {
+        const pct = Math.min(100, Math.floor(fraction * 100));
+        exportProgressFill.style.width = pct + '%';
+        exportPctLabel.textContent = pct + '%';
+      }
+
+      // Returns false if this browser can't do it, so the caller can fall back
+      async function exportWithWebCodecs(job) {
+        const { outW, outH, fps, offCanvas, offCtx } = job;
+        let duration = job.duration;
+        let pcm = null;
+        if (state.hasAudio) {
+          exportStatusLabel.textContent = 'Reading your song…';
+          const decoderCtx = new OfflineAudioContext(2, 1, 48000);
+          pcm = await decoderCtx.decodeAudioData(await state.audioFile.arrayBuffer());
+          // The decoded song is the most reliable length
+          duration = job.full ? pcm.duration : Math.min(duration, pcm.duration);
+          state.duration = pcm.duration;
+        }
+        const channels = pcm ? Math.min(2, pcm.numberOfChannels) : 0;
+        const picked = await pickEncoders(outW, outH, fps, job.videoBitrate, channels);
+        if (!picked) return false;
+
+        const writer = createMp4Writer();
+        const vTrack = writer.addTrack({ type: 'video', timescale: fps * 1000, width: outW, height: outH });
+        const aTrack = picked.audio ? writer.addTrack({ type: 'audio', timescale: 48000 }) : null;
+        let failure = null;
+        let videoCount = 0;
+
+        const venc = new VideoEncoder({
+          output: (chunk, meta) => {
+            try {
+              const description = meta?.decoderConfig?.description;
+              if (description && !vTrack.stsd) vTrack.stsd = videoStsd(outW, outH, toBytes(description));
+              const dts = videoCount++ * 1000;
+              const pts = Math.round(chunk.timestamp * fps / 1e6) * 1000;
+              writer.addSample(vTrack, copyBytes(chunk), 1000, chunk.type === 'key', pts - dts);
+            } catch (err) { failure = err; }
+          },
+          error: (err) => { failure = err; }
+        });
+        let aenc = null;
+
+        try {
+          venc.configure(picked.video);
+          if (aTrack) {
+            aenc = new AudioEncoder({
+              output: (chunk, meta) => {
+                try {
+                  if (!aTrack.stsd) aTrack.stsd = audioStsd(picked.audio.codec, channels, toBytes(meta?.decoderConfig?.description));
+                  const frames = chunk.duration ? Math.round(chunk.duration * 0.048) : (picked.audio.codec === 'opus' ? 960 : 1024);
+                  writer.addSample(aTrack, copyBytes(chunk), frames, true);
+                } catch (err) { failure = err; }
+              },
+              error: (err) => { failure = err; }
+            });
+            aenc.configure(picked.audio);
+          }
+
+          const totalFrames = Math.max(1, Math.ceil(duration * fps));
+          const totalSamples = pcm ? Math.min(pcm.length, Math.round(duration * 48000)) : 0;
+          let audioPos = 0;
+          const feedAudio = async (untilSample) => {
+            while (aenc && audioPos < Math.min(untilSample, totalSamples)) {
+              const frames = Math.min(4800, totalSamples - audioPos);
+              const data = new Float32Array(frames * channels);
+              for (let c = 0; c < channels; c++) {
+                data.set(pcm.getChannelData(c).subarray(audioPos, audioPos + frames), c * frames);
+              }
+              const audioData = new AudioData({
+                format: 'f32-planar', sampleRate: 48000, numberOfFrames: frames,
+                numberOfChannels: channels, timestamp: Math.round(audioPos / 48000 * 1e6), data
+              });
+              aenc.encode(audioData);
+              audioData.close();
+              audioPos += frames;
+              await drain(aenc, 8);
+            }
+          };
+
+          exportStatusLabel.textContent = `Rendering ${outW}×${outH} @ ${fps}fps…`;
+          state.scrollInitialized = false;
+          state._fixedDt = 1 / fps;
+
+          for (let i = 0; i < totalFrames; i++) {
+            if (failure) throw failure;
+            if (state.cancelExportFlag) return true;
+            await feedAudio((i / fps + 1) * 48000);
+            renderFrame(offCtx, outW, outH, i / fps, state.ratio);
+            const frame = new VideoFrame(offCanvas, {
+              timestamp: Math.round(i * 1e6 / fps),
+              duration: Math.round(1e6 / fps)
+            });
+            venc.encode(frame, { keyFrame: i % (fps * 2) === 0 });
+            frame.close();
+            await drain(venc, 4);
+            if (i % 6 === 0) {
+              setExportProgress(i / totalFrames);
+              await yieldToUi();
+            }
+          }
+          await feedAudio(totalSamples);
+          exportStatusLabel.textContent = 'Finishing file…';
+          await venc.flush();
+          if (aenc) await aenc.flush();
+          if (failure) throw failure;
+          if (state.cancelExportFlag) return true;
+          if (!vTrack.stsd || !videoCount) throw new Error('Encoder produced no video');
+          setExportProgress(1);
+          saveVideo(writer.finalize(), 'mp4', outH, duration);
+          const audioName = !picked.audio ? 'none (no song loaded)' : picked.audio.codec === 'opus' ? 'Opus' : 'AAC';
+          codecNote.textContent = `Last export: frame-by-frame MP4, ${formatTime(duration)}, audio: ${audioName}.`;
+          return true;
+        } finally {
+          state._fixedDt = null;
+          if (venc.state !== 'closed') venc.close();
+          if (aenc && aenc.state !== 'closed') aenc.close();
+        }
+      }
+
+      function saveVideo(blob, ext, outH, duration) {
+        const filename = `${slugify(state.title)}-${state.ratio.replace(':', 'x')}-${outH}p.${ext}`;
+        downloadBlob(blob, filename);
+        showToast(`Exported ${filename} (${formatTime(duration)})!`);
+      }
+
+      function endExportUI() {
+        state.isExporting = false;
+        exportVideoBtn.disabled = false;
+        exportProgressBox.classList.remove('active');
+        state.scrollInitialized = false;
+        state._lastFrameMs = 0;
+        updateTransportUI();
+      }
+
+      async function startVideoExport() {
+        if (state.isExporting) return;
+        if (!state.hasAudio && !confirm('No song is loaded, so this video will be the silent demo (up to 1 minute). Export anyway?\n\nTo add your song, press Cancel and upload it in the Track tab.')) return;
+        if (state.hasAudio && isFinite(audioEl.duration) && audioEl.duration > 0) state.duration = audioEl.duration;
+        const rInfo = RATIO_MAP[state.ratio];
+        const is720 = qualitySelect.value === '720';
+        const outW = is720 ? rInfo.w720 : rInfo.w1080;
+        const outH = is720 ? rInfo.h720 : rInfo.h1080;
+        const fps = Math.max(15, Math.min(30, parseInt(el('fpsSelect').value, 10) || 24));
+        const rangeChoice = exportRangeSelect.value;
+        const duration = rangeChoice === 'full' ? state.duration : Math.min(state.duration, parseFloat(rangeChoice));
+
+        state.isExporting = true;
+        state.cancelExportFlag = false;
+        state.isPlaying = false;
+        demoTimerLast = null;
+        audioEl.pause();
+        updateTransportUI();
+        exportVideoBtn.disabled = true;
+        exportProgressBox.classList.add('active');
+        setExportProgress(0);
+
+        if (!state._offCanvas) state._offCanvas = document.createElement('canvas');
+        const offCanvas = state._offCanvas;
+        offCanvas.width = outW;
+        offCanvas.height = outH;
+        const offCtx = offCanvas.getContext('2d', { alpha: false });
+        const job = { full: rangeChoice === 'full', outW, outH, fps, duration, offCanvas, offCtx, videoBitrate: is720 ? 2000000 : 3500000 };
+
+        let wakeLock = null;
+        try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
+
+        let handled = false;
+        let reason = window.isSecureContext ? 'encoder not available' : 'Chrome blocks it for files opened this way';
+        try {
+          handled = await exportWithWebCodecs(job);
+        } catch (err) {
+          console.error(err);
+          reason = err?.message || 'encoder error';
+        }
+
+        const release = () => { try { wakeLock?.release(); } catch {} };
+        if (handled || state.cancelExportFlag) {
+          if (state.cancelExportFlag) showToast('Export stopped');
+          endExportUI();
+          release();
+          return;
+        }
+        codecNote.textContent = `Last export used real-time recording because frame-by-frame MP4 failed: ${reason}.`;
+        try {
+          await exportWithRecorder(job, release);
+        } catch (err) {
+          console.error(err);
+          showToast('Export failed — try 720p.');
+          endExportUI();
+          release();
+        }
+      }
+
+      // ---------- Fallback: real-time MediaRecorder ----------
+      async function exportWithRecorder(job, onDone) {
+        const { outW, outH, fps, offCanvas, offCtx } = job;
+        const exportDuration = job.duration;
+        const mimeType = getBestVideoMime();
+        if (!mimeType || !offCanvas.captureStream) throw new Error('Recording not supported');
+        const muteSpeakers = el('muteExportToggle').checked;
+
+        state.scrollInitialized = false;
+        state._lastFrameMs = 0;
+        renderFrame(offCtx, outW, outH, 0, state.ratio);
+        const canvasStream = offCanvas.captureStream(fps);
+        const tracks = [...canvasStream.getVideoTracks()];
+        if (state.hasAudio) {
+          ensureAudioContext();
+          if (speakerGain) speakerGain.gain.value = muteSpeakers ? 0 : 1;
+          if (destStreamNode) destStreamNode.stream.getAudioTracks().forEach(t => tracks.push(t));
+        }
+        const combined = new MediaStream(tracks);
+        let recorder;
+        try {
+          recorder = new MediaRecorder(combined, { mimeType, videoBitsPerSecond: job.videoBitrate, audioBitsPerSecond: 128000 });
+        } catch {
+          recorder = new MediaRecorder(combined);
+        }
+        state.mediaRecorder = recorder;
+        exportStatusLabel.textContent = `Recording ${outW}×${outH} in real time…`;
+        const chunks = [];
+        let timer = null;
+        let recordedSec = 0;
+        recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+        recorder.onerror = () => {
+          showToast('Export hit a memory limit — try 720p or 15 fps.');
+          state.cancelExportFlag = true;
+          if (recorder.state !== 'inactive') recorder.stop();
+        };
+        recorder.onstop = async () => {
+          clearInterval(timer);
+          if (speakerGain) speakerGain.gain.value = 1;
+          if (state.hasAudio) audioEl.pause();
+          canvasStream.getTracks().forEach(t => t.stop());
+          try {
+            if (!state.cancelExportFlag && chunks.length) {
+              const type = recorder.mimeType || mimeType;
+              const ext = type.includes('mp4') ? 'mp4' : 'webm';
+              let blob = new Blob(chunks, { type });
+              chunks.length = 0;
+              exportStatusLabel.textContent = 'Fixing duration…';
+              try {
+                blob = ext === 'mp4' ? await defragmentMp4(blob) : await fixWebmDuration(blob, recordedSec * 1000);
+              } catch (err) { console.error(err); }
+              saveVideo(blob, ext, outH, recordedSec);
+              codecNote.textContent += ` Saved ${formatTime(recordedSec)}, audio tracks: ${tracks.length - 1}.`;
+            } else {
+              showToast('Export stopped');
+            }
+          } finally {
+            endExportUI();
+            onDone();
+          }
+        };
+
+        if (state.hasAudio) {
+          audioEl.currentTime = 0;
+          await audioEl.play();
+        }
+        const startWall = performance.now();
+        recorder.start(1000);
+        timer = setInterval(() => {
+          const t = state.hasAudio ? audioEl.currentTime : (performance.now() - startWall) / 1000;
+          recordedSec = Math.min(t, exportDuration);
+          if (state.cancelExportFlag || t >= exportDuration || (state.hasAudio && audioEl.ended)) {
+            clearInterval(timer);
+            if (recorder.state !== 'inactive') recorder.stop();
+            return;
+          }
+          setExportProgress(t / exportDuration);
+          renderFrame(offCtx, outW, outH, t, state.ratio);
+        }, Math.round(1000 / fps));
+      }
+
+      exportVideoBtn.addEventListener('click', startVideoExport);
+      cancelExportBtn.addEventListener('click', () => {
+        state.cancelExportFlag = true;
+      });
+
+      // ---------- Event Wiring ----------
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            b.classList.toggle('active', b === btn);
+            b.setAttribute('aria-selected', String(b === btn));
+          });
+          document.querySelectorAll('.tab-panel').forEach(p => {
+            p.classList.toggle('active', p.id === `tab-${target}`);
+          });
+        });
+      });
+
+      // Ratio selectors
+      document.querySelectorAll('[data-ratio]').forEach(btn => {
+        btn.addEventListener('click', () => updateRatio(btn.dataset.ratio));
+      });
+
+      // Track text inputs
+      songTitleInput.addEventListener('input', (e) => { state.title = e.target.value; });
+      artistInput.addEventListener('input', (e) => { state.artist = e.target.value; });
+      textScaleInput.addEventListener('input', (e) => {
+        state.textScale = parseFloat(e.target.value);
+        textScaleVal.textContent = `${Math.round(state.textScale * 100)}%`;
+      });
+      classicHighlightToggle.addEventListener('change', (e) => { state.classicHighlight = e.target.checked; });
+      showControlsToggle.addEventListener('change', (e) => { state.showControls = e.target.checked; });
+      showHeaderToggle.addEventListener('change', (e) => { state.showHeader = e.target.checked; });
+      el('showIconsToggle').addEventListener('change', (e) => { state.showIcons = e.target.checked; });
+      el('styleSelect').addEventListener('change', (e) => { state.lyricStyle = e.target.value; state.scrollInitialized = false; });
+      tvSplitToggle.addEventListener('change', (e) => { state.tvSplit = e.target.checked; });
+
+      // Lyrics edit & apply (auto-detects pasted .LRC timestamps!)
+      applyLyricsBtn.addEventListener('click', () => {
+        const raw = lyricsTextarea.value || '';
+        const lrcParsed = parseLrc(raw);
+        if (lrcParsed.length >= 2) {
+          state.lyrics = lrcParsed;
+          state.syncCursor = 0;
+          state.scrollInitialized = false;
+          syncTextareaFromState();
+          renderLyricList();
+          showToast(`Detected LRC timestamps! Synced ${lrcParsed.length} lines.`);
+          return;
+        }
+        const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        if (!lines.length) {
+          showToast('Type at least one lyric line first');
+          return;
+        }
+        const sameCount = lines.length === state.lyrics.length;
+        const step = Math.max(2, state.duration / (lines.length + 1));
+        state.lyrics = lines.map((text, i) => ({
+          time: sameCount ? state.lyrics[i].time : +(i * step).toFixed(1),
+          text
+        }));
+        state.syncCursor = 0;
+        state.scrollInitialized = false;
+        renderLyricList();
+        showToast(sameCount ? 'Updated lyric text (timings kept)' : `Applied ${lines.length} lyric lines`);
+      });
+
+      // Import .LRC directly from the Lyrics tab
+      el('lyricsTabLrcInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const content = String(reader.result || '');
+          const parsed = parseLrc(content);
+          if (parsed.length) {
+            state.lyrics = parsed;
+            state.syncCursor = 0;
+            state.scrollInitialized = false;
+            syncTextareaFromState();
+            renderLyricList();
+            showToast(`Imported ${parsed.length} synced lines from ${file.name}`);
+          } else {
+            lyricsTextarea.value = content.trim();
+            showToast('No timestamps found — loaded as plain text. Click Apply Lines.');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      const fetchLrcOnlineBtn = el('fetchLrcOnlineBtn');
+      const fetchLrcStatus = el('fetchLrcStatus');
+
+      fetchLrcOnlineBtn.addEventListener('click', async () => {
+        const qTitle = (state.title || '').trim();
+        const qArtist = (state.artist || '').trim();
+        if (!qTitle || qTitle === 'Kampala Nights') {
+          showToast('Enter your real Song Title & Artist in the Track tab first');
+          return;
+        }
+        fetchLrcOnlineBtn.disabled = true;
+        fetchLrcOnlineBtn.textContent = 'Searching…';
+        fetchLrcStatus.textContent = `Looking up synced lyrics for "${qTitle}"…`;
+        try {
+          const query = encodeURIComponent(`${qTitle} ${qArtist}`.trim());
+          const res = await fetch(`https://lrclib.net/api/search?q=${query}`);
+          if (!res.ok) throw new Error('Network response error');
+          const results = await res.json();
+          const withSynced = Array.isArray(results) ? results.find(r => r && r.syncedLyrics) : null;
+          if (withSynced) {
+            const parsed = parseLrc(withSynced.syncedLyrics);
+            if (parsed.length) {
+              state.lyrics = parsed;
+              state.syncCursor = 0;
+              state.scrollInitialized = false;
+              syncTextareaFromState();
+              renderLyricList();
+              fetchLrcStatus.textContent = `Synced ${parsed.length} lines from "${withSynced.trackName}" by ${withSynced.artistName}.`;
+              showToast(`Auto-synced ${parsed.length} lines!`);
+            } else {
+              fetchLrcStatus.textContent = 'Found a match, but timestamps could not be parsed. Paste lyrics manually instead.';
+              showToast('Could not parse synced timestamps');
+            }
+          } else {
+            const plainMatch = Array.isArray(results) ? results.find(r => r && r.plainLyrics) : null;
+            if (plainMatch) {
+              lyricsTextarea.value = plainMatch.plainLyrics.trim();
+              fetchLrcStatus.textContent = 'Found plain lyrics (no timings yet). Click Apply Lines and tap to sync.';
+              showToast('Found plain lyrics — tap to sync!');
+            } else {
+              fetchLrcStatus.textContent = 'No synced lyrics found online for this song. Try adjusting the title/artist or tap to sync.';
+              showToast('No match found online');
+            }
+          }
+        } catch (err) {
+          fetchLrcStatus.textContent = 'You appear to be offline or the lyrics service could not be reached. Paste & tap to sync offline anytime.';
+          showToast('Offline — could not reach lyrics search');
+        } finally {
+          fetchLrcOnlineBtn.disabled = false;
+          fetchLrcOnlineBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> Auto-Fetch (Online)';
+        }
+      });
+
+      autoSpreadBtn.addEventListener('click', () => {
+        if (!state.lyrics.length) return;
+        const usable = Math.max(10, state.duration - 2);
+        const step = usable / state.lyrics.length;
+        state.lyrics.forEach((l, i) => { l.time = +(i * step).toFixed(2); });
+        renderLyricList();
+        showToast('Evenly spread lyric timestamps');
+      });
+
+      stampBtn.addEventListener('click', stampCurrentLine);
+      quickStampBtn.addEventListener('click', stampCurrentLine);
+      rewindSyncBtn.addEventListener('click', () => {
+        state.syncCursor = 0;
+        renderLyricList();
+        showToast('Sync pointer reset to line 1');
+      });
+
+      el('resetDemoBtn').addEventListener('click', () => {
+        state.title = 'Kampala Nights';
+        state.artist = 'Demo Track';
+        state.bgColor = '#8c6d73';
+        if (!state.hasAudio) state.duration = 60;
+        state.currentTime = 12;
+        state.lyrics = DEMO_LYRICS.map(l => ({ ...l }));
+        state.syncCursor = 0;
+        songTitleInput.value = state.title;
+        artistInput.value = state.artist;
+        updateSwatchActive();
+        syncTextareaFromState();
+        renderLyricList();
+        updateTransportUI();
+        showToast('Demo lyrics restored');
+      });
+
+      // Transport
+      playPauseBtn.addEventListener('click', togglePlay);
+      previewCanvas.addEventListener('click', togglePlay);
+      scrubber.addEventListener('input', (e) => seekTo(parseFloat(e.target.value)));
+
+      // Fullscreen TV / Phone Display
+      fullscreenBtn.addEventListener('click', () => {
+        const rInfo = RATIO_MAP[state.ratio];
+        fsCanvas.width = rInfo.w1080;
+        fsCanvas.height = rInfo.h1080;
+        fullscreenOverlay.classList.add('active');
+        if (fullscreenOverlay.requestFullscreen) {
+          fullscreenOverlay.requestFullscreen().catch(() => {});
+        }
+      });
+
+      fsPlayBtn.addEventListener('click', togglePlay);
+      fsExitBtn.addEventListener('click', () => {
+        fullscreenOverlay.classList.remove('active');
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+
+      document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement) {
+          fullscreenOverlay.classList.remove('active');
+        }
+      });
+
+      // Keyboard shortcut: Spacebar to play/pause or stamp during sync
+      document.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          const lyricsTabActive = el('tab-lyrics').classList.contains('active');
+          if (lyricsTabActive && state.isPlaying && state.syncCursor < state.lyrics.length) {
+            stampCurrentLine();
+          } else {
+            togglePlay();
+          }
+        }
+        if (e.code === 'Escape' && fullscreenOverlay.classList.contains('active')) {
+          fullscreenOverlay.classList.remove('active');
+        }
+      });
+
+      // Codec capability hint
+      const supportedMime = getBestVideoMime();
+      if (supportedMime) {
+        const fmt = supportedMime.includes('mp4') ? 'MP4' : 'WebM';
+        codecNote.textContent = typeof VideoEncoder !== 'undefined'
+          ? 'Renders frame by frame to MP4 on your phone. Keep this screen open until it finishes.'
+          : `Records in real time as ${fmt}. Keep this screen open until it finishes.`;
+      } else {
+        codecNote.textContent = 'Your browser does not support video recording here. You can still export .PNG frames, .LRC/.SRT files, or use TV Display.';
+      }
+
+      // ---------- Init ----------
+      buildSwatches();
+      syncTextareaFromState();
+      renderLyricList();
+      updateRatio('9:16');
+      updateTransportUI();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
